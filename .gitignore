@@ -1,0 +1,66 @@
+# Dependencias y builds
+/node_modules
+/.pnp
+.pnp.*
+.yarn/*
+!.yarn/patches
+!.yarn/plugins
+!.yarn/releases
+!.yarn/versions
+/coverage
+/.next/
+/out/
+/dist/
+/outputs/
+/work/
+*.tsbuildinfo
+next-env.d.ts
+
+# Herramientas de Cloudflare / Sites / Vercel
+/.wrangler/
+/.sites-runtime/
+/.vercel
+.dev.vars*
+!/.dev.vars.example
+
+# Variables de entorno y secretos
+.env
+.env.*
+/.ENV*
+!/.env.example
+*.pem
+
+# Datos de clientes (claves en texto plano)
+clientes*.csv
+!clientes.example.csv
+
+# Exportación de producción de Sites (datos de clientes, hashes y tokens)
+/datos_privados/
+
+# Paquetes de build antiguos de Sites
+origen-sync-fix*.tar.gz
+
+# Bases de datos locales y respaldos
+*.db
+*.db-*
+*.sqlite
+*.sqlite-*
+*.sql.gz
+dumps/
+
+# Versión anterior (v91), ya guardada en el primer commit
+/old/
+
+# Logs y sistema
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+.DS_Store
+
+# Desarrollo local: base SQLite y fotos de comprobantes
+/local.db*
+/.local-bucket/
+
+# Configuración local de Claude Code
+/.claude/

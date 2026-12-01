@@ -1,0 +1,1 @@
+ALTER TABLE `delivery_requests` ADD `sheet_sync_observability` text DEFAULT '[]' NOT NULL;

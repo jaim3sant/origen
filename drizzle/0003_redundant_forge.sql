@@ -1,0 +1,1 @@
+ALTER TABLE `delivery_requests` ADD `delivered_at` integer;

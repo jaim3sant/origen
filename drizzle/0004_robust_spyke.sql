@@ -1,0 +1,1 @@
+ALTER TABLE `delivery_requests` ADD `delivery_address` text DEFAULT '' NOT NULL;
