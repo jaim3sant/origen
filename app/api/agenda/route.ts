@@ -56,7 +56,7 @@ export async function PATCH(request: Request) {
   if (!(await isDriver(request)))
     return Response.json({ error: "Acceso no autorizado" }, { status: 401 });
   try {
-    let photo: FormDataEntryValue | null = null;
+    let photos: FormDataEntryValue[] = [];
     let body: {
       id?: number;
       nextStatus?: string;
@@ -65,7 +65,7 @@ export async function PATCH(request: Request) {
     if (request.headers.get("content-type")?.startsWith("multipart/form-data")) {
       const form = await readDeliveryForm(request);
       body = { id: Number(form.get("id")), nextStatus: String(form.get("nextStatus") ?? ""), reason: String(form.get("reason") ?? "") };
-      photo = form.get("photo");
+      photos = form.getAll("photo");
     } else body = await request.json();
     if (!body.id || !body.nextStatus)
       return Response.json(
@@ -83,7 +83,7 @@ export async function PATCH(request: Request) {
     const driver = await getDriverSession(request);
     const routingRevision = await assertAssignedDriver(current.id, driver!.id);
     const currentStatus = normalizeDeliveryStatus(current.status),
-      isException = ["Entrega parcial", "No entregada"].includes(
+      isException = ["Entrega parcial", "No entregada", "No receptada"].includes(
         body.nextStatus,
       );
     if (
@@ -120,7 +120,7 @@ export async function PATCH(request: Request) {
         : current.deliveredAt;
     let guide;
     if (body.nextStatus === "Entregada") {
-      deliveredAt = await saveDeliveryWithProof(current, photo, notes, routingRevision);
+      deliveredAt = await saveDeliveryWithProof(current, photos, notes, routingRevision);
       [guide] = await db.select().from(deliveryRequests).where(eq(deliveryRequests.id, current.id)).limit(1);
     } else [guide] = await db
       .update(deliveryRequests)

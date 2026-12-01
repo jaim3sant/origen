@@ -43,3 +43,9 @@ test('pending boxes allow confirmation but prevent pickup; closed guides cannot 
  for(const id of [3,4]) assert.equal((await request('PATCH',{id,nextStatus:'Confirmada'})).status,409);
 });
 test('anonymous users cannot confirm guides',async()=>assert.equal((await request('PATCH',{id:2,nextStatus:'Confirmada'},'')).status,401));
+test('driver can report a refused delivery as No receptada only with a reason',async()=>{
+ assert.equal((await request('PATCH',{id:1,nextStatus:'No receptada',reason:'  '})).status,400);
+ assert.equal((await request('PATCH',{id:3,nextStatus:'No receptada',reason:'El cliente no recibe'})).status,409);
+ const r=await request('PATCH',{id:1,nextStatus:'No receptada',reason:'El cliente no quiso recibir'});assert.equal(r.status,200);
+ const result=await r.json();assert.equal(result.status,'No receptada');assert.match(result.notes,/Novedad del chofer: El cliente no quiso recibir/);
+});

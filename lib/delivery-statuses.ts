@@ -6,6 +6,7 @@ export const operationalStatuses = [
   "Entregada",
   "Entrega parcial",
   "No entregada",
+  "No receptada",
   "Cancelación solicitada",
   "Cancelada",
 ] as const;

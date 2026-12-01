@@ -17,10 +17,15 @@ export async function GET(request: Request) {
   const client = !internal && !tracked ? await getClientSession(request) : null;
   if (!guide || !(internal || tracked || (client && client.company === guide.company)))
     return Response.json({ error: "Comprobante no disponible" }, { status: 404, headers });
-  const proof = guide.status === "Entregada" ? await getRawDb().prepare("SELECT object_key, mime_type, size_bytes, uploaded_at FROM delivery_proofs WHERE guide_id = ?")
-    .bind(guide.id).first<{ object_key: string; mime_type: string; size_bytes: number; uploaded_at: number }>() : null;
-  if (params.get("info") === "1") return Response.json({ available: Boolean(proof), uploadedAt: proof?.uploaded_at ?? null }, { headers });
-  if (!proof) return Response.json({ error: "Esta guía no tiene fotografía de entrega registrada." }, { status: 404, headers });
+  type Proof = { object_key: string; mime_type: string; size_bytes: number; uploaded_at: number };
+  const proofs = guide.status === "Entregada" ? ((await getRawDb().prepare("SELECT object_key, mime_type, size_bytes, uploaded_at FROM delivery_proofs WHERE guide_id = ? ORDER BY rowid")
+    .bind(guide.id).all<Proof>()).results ?? []) : [];
+  if (params.get("info") === "1") return Response.json({ available: proofs.length > 0, uploadedAt: proofs[0]?.uploaded_at ?? null, count: proofs.length }, { headers });
+  if (!proofs.length) return Response.json({ error: "Esta guía no tiene fotografía de entrega registrada." }, { status: 404, headers });
+  // foto=1 es la primera; sin el parámetro se entrega la primera (enlaces anteriores).
+  const index = params.has("foto") ? Number(params.get("foto")) : 1;
+  const proof = Number.isInteger(index) && index >= 1 ? proofs[index - 1] : undefined;
+  if (!proof) return Response.json({ error: "Fotografía no encontrada." }, { status: 404, headers });
   const bucket = globalThis.__ORIGEN_PROOF_BUCKET__;
   if (!bucket) return Response.json({ error: "No se pudo cargar el comprobante. Reintenta." }, { status: 503, headers });
   const file = await bucket.get(proof.object_key);

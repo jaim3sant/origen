@@ -6,7 +6,7 @@ import GuideAlerts from "../components/GuideAlerts";
 import LoadingScreen from "../components/LoadingScreen";
 import DatePicker from "../components/DatePicker";
 import DeliveryProof from "../components/DeliveryProof";
-import { prepareDeliveryPhoto } from "../../lib/prepare-delivery-photo";
+import { MAX_DELIVERY_PHOTOS, MAX_DELIVERY_UPLOAD_BYTES, prepareDeliveryPhoto } from "../../lib/prepare-delivery-photo";
 import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 type Guia = {
   id: number;
@@ -96,15 +96,21 @@ export default function Choferes() {
   }, [vista, desde, hasta]);
   const agendaRequest = useRef(0);
   const [proofGuide, setProofGuide] = useState<Guia | null>(null);
-  const [photo, setPhoto] = useState<File | null>(null);
-  const [preview, setPreview] = useState("");
+  const [photos, setPhotos] = useState<File[]>([]);
+  const [previews, setPreviews] = useState<string[]>([]);
   const [proofError, setProofError] = useState("");
   const [savingProof, setSavingProof] = useState(false);
   useEffect(() => {
-    if (!photo) { setPreview(""); return; }
-    const url = URL.createObjectURL(photo); setPreview(url);
-    return () => URL.revokeObjectURL(url);
-  }, [photo]);
+    const urls = photos.map(file => URL.createObjectURL(file)); setPreviews(urls);
+    return () => urls.forEach(url => URL.revokeObjectURL(url));
+  }, [photos]);
+  function agregarFotos(files: FileList | null) {
+    const nuevas = Array.from(files ?? []);
+    if (!nuevas.length) return;
+    const total = photos.length + nuevas.length;
+    setPhotos(actuales => [...actuales, ...nuevas].slice(0, MAX_DELIVERY_PHOTOS));
+    setProofError(total > MAX_DELIVERY_PHOTOS ? `Puedes subir hasta ${MAX_DELIVERY_PHOTOS} fotos por entrega.` : "");
+  }
   const [errorAgenda, setErrorAgenda] = useState("");
   const [loginMode,setLoginMode] = useState<"account"|"legacy">("account");
   const [username,setUsername] = useState("");
@@ -191,7 +197,7 @@ export default function Choferes() {
     await cargar();
     } catch {setError("No se pudo ingresar. Reintenta.");} finally {setLoggingIn(false);}
   }
-  async function salir(){await fetch('/api/choferes/session',{method:'DELETE'});agendaRequest.current++;setGuias([]);setHistorico([]);setProofGuide(null);setPhoto(null);setDriverName("");setOk(false);}
+  async function salir(){await fetch('/api/choferes/session',{method:'DELETE'});agendaRequest.current++;setGuias([]);setHistorico([]);setProofGuide(null);setPhotos([]);setDriverName("");setOk(false);}
   async function avanzar(g: Guia) {
     if (vista === "historico" || (vista !== "guias" && g.status !== "Solicitada")) return;
     const siguiente: Record<string, string> = {
@@ -203,7 +209,7 @@ export default function Choferes() {
     const nextStatus = siguiente[g.status];
     if (!nextStatus) return;
     if (nextStatus === "Entregada") {
-      setPhoto(null); setProofError(""); setProofGuide(g); return;
+      setPhotos([]); setProofError(""); setProofGuide(g); return;
     }
     const r = await fetch("/api/agenda", {
       method: "PATCH",
@@ -221,24 +227,28 @@ export default function Choferes() {
   async function confirmarEntrega(e: FormEvent) {
     e.preventDefault();
     if (!proofGuide || savingProof) return;
-    if (!photo) { setProofError("Sube una foto del producto entregado para continuar."); return; }
+    if (!photos.length) { setProofError("Sube al menos una foto del producto entregado para continuar."); return; }
     setSavingProof(true); setProofError("");
     try {
-      const prepared = await prepareDeliveryPhoto(photo);
+      const prepared: File[] = [];
+      for (const photo of photos) prepared.push(await prepareDeliveryPhoto(photo));
+      if (prepared.reduce((total, file) => total + file.size, 0) > MAX_DELIVERY_UPLOAD_BYTES)
+        throw new Error("Las fotos pesan demasiado en conjunto. Quita alguna e inténtalo de nuevo.");
       const form = new FormData();
-      form.set("id", String(proofGuide.id)); form.set("nextStatus", "Entregada"); form.set("photo", prepared);
+      form.set("id", String(proofGuide.id)); form.set("nextStatus", "Entregada");
+      for (const file of prepared) form.append("photo", file);
       const r = await fetch("/api/agenda", { method: "PATCH", body: form });
       const result = await r.json();
       if (!r.ok) throw new Error(result.error || "No se pudo confirmar la entrega. Reintenta.");
       setGuias(gs => gs.map(g => g.id === proofGuide.id ? { ...g, status: "Entregada" } : g));
-      setProofGuide(null); setPhoto(null);
-      if (result.sheetSync === "pending") alert("La entrega y su foto quedaron guardadas. La actualización de Google Sheets está pendiente de sincronizar.");
-    } catch (error) { setProofError(error instanceof Error ? error.message : "No se pudo subir la foto. Reintenta."); }
+      setProofGuide(null); setPhotos([]);
+      if (result.sheetSync === "pending") alert("La entrega y sus fotos quedaron guardadas. La actualización de Google Sheets está pendiente de sincronizar.");
+    } catch (error) { setProofError(error instanceof Error ? error.message : "No se pudieron subir las fotos. Reintenta."); }
     finally { setSavingProof(false); }
   }
   async function reportar(
     g: Guia,
-    nextStatus: "Entrega parcial" | "No entregada",
+    nextStatus: "Entrega parcial" | "No entregada" | "No receptada",
   ) {
     if (
       vista !== "guias" ||
@@ -307,17 +317,27 @@ export default function Choferes() {
       {proofGuide && <div className="proof-overlay">
         <form className="proof-dialog" role="dialog" aria-modal="true" aria-labelledby="proof-title" onSubmit={confirmarEntrega}>
           <span className="eyebrow">COMPROBANTE DE ENTREGA</span>
-          <h2 id="proof-title">Fotografía del producto entregado</h2>
+          <h2 id="proof-title">Fotografías del producto entregado</h2>
           <p>{proofGuide.guideCode} · {proofGuide.deliveryPoint}</p>
-          <label>Foto obligatoria
-            <input autoFocus type="file" accept="image/*" capture="environment" required disabled={savingProof} onChange={e => { setPhoto(e.target.files?.[0] ?? null); setProofError(""); }} />
-          </label>
-          {preview && <img className="proof-preview" src={preview} alt="Vista previa del comprobante" />}
-          <p>El cliente podrá ver esta foto como comprobante en su guía.</p>
+          {photos.length < MAX_DELIVERY_PHOTOS && <>
+            <label>{photos.length ? "Tomar otra foto" : "Tomar foto (obligatoria)"}
+              <input autoFocus type="file" accept="image/*" capture="environment" disabled={savingProof} onChange={e => { agregarFotos(e.target.files); e.target.value = ""; }} />
+            </label>
+            <label className="proof-gallery">O elegir de la galería
+              <input type="file" accept="image/*" multiple disabled={savingProof} onChange={e => { agregarFotos(e.target.files); e.target.value = ""; }} />
+            </label>
+          </>}
+          {previews.length > 0 && <ul className="proof-previews" aria-label="Fotos seleccionadas">
+            {previews.map((src, i) => <li key={src}>
+              <img src={src} alt={`Vista previa de la foto ${i + 1}`} />
+              <button type="button" disabled={savingProof} aria-label={`Quitar foto ${i + 1}`} onClick={() => { setPhotos(actuales => actuales.filter((_, j) => j !== i)); setProofError(""); }}>×</button>
+            </li>)}
+          </ul>}
+          <p className="proof-count">{photos.length} de {MAX_DELIVERY_PHOTOS} fotos. El cliente podrá verlas como comprobante en su guía.</p>
           {proofError && <p className="error" role="alert">{proofError}</p>}
           <div className="proof-actions">
-            <button type="button" disabled={savingProof} onClick={() => { setProofGuide(null); setPhoto(null); }}>Volver</button>
-            <button className="driver-primary" disabled={savingProof || !photo}>{savingProof ? "Guardando foto y entrega…" : "Subir foto y confirmar entrega"}</button>
+            <button type="button" disabled={savingProof} onClick={() => { setProofGuide(null); setPhotos([]); }}>Volver</button>
+            <button className="driver-primary" disabled={savingProof || !photos.length}>{savingProof ? "Guardando fotos y entrega…" : photos.length > 1 ? `Subir ${photos.length} fotos y confirmar entrega` : "Subir foto y confirmar entrega"}</button>
           </div>
         </form>
       </div>}
@@ -505,6 +525,9 @@ export default function Choferes() {
                         </button>
                         <button onClick={() => reportar(g, "No entregada")}>
                           No entregada
+                        </button>
+                        <button onClick={() => reportar(g, "No receptada")}>
+                          No receptada
                         </button>
                       </details>
                     )}

@@ -1,7 +1,7 @@
 export type AlertScope = 'admin' | 'client' | 'driver';
 export type AlertGuide = { id: number; guideCode: string | null; company?: string; deliveryPoint: string; scheduledAt: string | null; status: string; trackingToken?: string | null };
 const closed = new Set(['Entregada', 'Cancelada', 'Rechazada', 'Eliminada']);
-const driverStatuses = new Set(['Solicitada', 'Confirmada', 'Asignada', 'Retirada', 'Carga retirada', 'En ruta', 'Entrega parcial', 'No entregada']);
+const driverStatuses = new Set(['Solicitada', 'Confirmada', 'Asignada', 'Retirada', 'Carga retirada', 'En ruta', 'Entrega parcial', 'No entregada', 'No receptada']);
 export function scheduledDeadline(value: string | null) {
  if (!value || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value)) return null;
  const [date, time] = value.split('T');

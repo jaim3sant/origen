@@ -98,6 +98,7 @@ export async function PATCH(request: Request) {
       "Entregada",
       "Entrega parcial",
       "No entregada",
+      "No receptada",
       "Rechazada",
       "Cancelada",
       "Cancelación solicitada",

@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { integer, real, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
+import { index, integer, real, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
 
 export const deliveryRequests = sqliteTable("delivery_requests", {
   id: integer("id").primaryKey({ autoIncrement: true }),
@@ -72,13 +72,15 @@ export const driverAccessSettings = sqliteTable("driver_access_settings", {
   legacyEnabled: integer("legacy_enabled", { mode: "boolean" }).notNull().default(true),
 });
 
+// Fotos del comprobante de entrega: una guía entregada puede tener varias.
 export const deliveryProofs = sqliteTable("delivery_proofs", {
-  guideId: integer("guide_id").primaryKey().references(() => deliveryRequests.id, { onDelete: "cascade" }),
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  guideId: integer("guide_id").notNull().references(() => deliveryRequests.id, { onDelete: "cascade" }),
   objectKey: text("object_key").notNull(),
   mimeType: text("mime_type").notNull(),
   sizeBytes: integer("size_bytes").notNull(),
   uploadedAt: integer("uploaded_at", { mode: "timestamp_ms" }).notNull(),
-});
+}, table => [index("delivery_proofs_guide_idx").on(table.guideId)]);
 
 export const guideDeletionAudit = sqliteTable("guide_deletion_audit", {
   guideCode: text("guide_code").primaryKey(),

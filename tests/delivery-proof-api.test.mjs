@@ -18,9 +18,9 @@ sqlite.exec(`PRAGMA foreign_keys=ON; CREATE TABLE delivery_requests (
  sheet_sync_lock_token TEXT, sheet_sync_lock_until INTEGER);
  CREATE TABLE guide_deletion_audit(guide_code TEXT PRIMARY KEY);
  INSERT INTO guide_deletion_audit VALUES ('ORI-2026-000149');`);
-for(const file of ['0013_dizzy_aqueduct.sql','0014_amusing_warpath.sql','0015_famous_living_mummy.sql','0017_nappy_gambit.sql'])
+for(const file of ['0013_dizzy_aqueduct.sql','0014_amusing_warpath.sql','0015_famous_living_mummy.sql','0017_nappy_gambit.sql','0025_delivery_proof_photos.sql'])
  sqlite.exec(readFileSync(new URL('../drizzle/'+file,import.meta.url),'utf8'));
-for(let id=1;id<=7;id++) sqlite.prepare(`INSERT INTO delivery_requests(id,guide_code,tracking_token,company,delivery_point,delivery_address,boxes,scheduled_at,notes,status,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)`).run(id,`ORI-2030-${id}`,`tracking-secret-${id}-abcdefghijklmnop`,'Empresa A','Destino','Calle',2,'2030-01-02T10:00','',id===7?'Entregada':'En ruta',1,1);
+for(let id=1;id<=9;id++) sqlite.prepare(`INSERT INTO delivery_requests(id,guide_code,tracking_token,company,delivery_point,delivery_address,boxes,scheduled_at,notes,status,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)`).run(id,`ORI-2030-${id}`,`tracking-secret-${id}-abcdefghijklmnop`,'Empresa A','Destino','Calle',2,'2030-01-02T10:00','',id===7?'Entregada':'En ruta',1,1);
 sqlite.exec(DELIVERY_LOCATION_SQL);
 function prepared(sql,args=[]) {
  return {bind(...v){return prepared(sql,v)},async run(){const result=sqlite.prepare(sql).run(...args);return {success:true,meta:{changes:Number(result.changes)}}},async first(){return sqlite.prepare(sql).get(...args)??null},async all(){return {results:sqlite.prepare(sql).all(...args)}},async raw(){const stmt=sqlite.prepare(sql);stmt.setReturnArrays(true);return stmt.all(...args)}};
@@ -38,7 +38,7 @@ const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42
 const file=()=>new File([png],'producto.png',{type:'image/png'});
 const current=id=>sqlite.prepare('SELECT status,sheet_sync_operations FROM delivery_requests WHERE id=?').get(id);
 async function complete(id,photo=file(),cookie='origen_driver=proof-driver'){
- const form=new FormData();form.set('id',String(id));form.set('nextStatus','Entregada');if(photo)form.set('photo',photo);
+ const form=new FormData();form.set('id',String(id));form.set('nextStatus','Entregada');for(const p of Array.isArray(photo)?photo:photo?[photo]:[])form.append('photo',p);
  return worker.fetch(new Request('http://localhost/api/agenda',{method:'PATCH',headers:{cookie},body:form}),env,ctx);
 }
 const view=(id,cookie='',extra='')=>worker.fetch(new Request(`http://localhost/api/comprobante?guia=ORI-2030-${id}${extra}`,{headers:{cookie}}),env,ctx);
@@ -82,8 +82,40 @@ test('proof is private to the correct client, operational roles, or the exact gu
  assert.equal((await view(1)).status,404);assert.equal((await view(1,`origen_cliente=${other}`)).status,404);
  assert.equal((await view(1,'','&token=tracking-secret-1-abcdefghijklmnop')).status,200);
  assert.equal((await view(1,'','&token=tracking-secret-2-abcdefghijklmnop')).status,404);
- assert.deepEqual(await (await view(1,`origen_cliente=${own}`,'&info=1')).json(),{available:true,uploadedAt:sqlite.prepare('SELECT uploaded_at FROM delivery_proofs WHERE guide_id=1').get().uploaded_at});
+ assert.deepEqual(await (await view(1,`origen_cliente=${own}`,'&info=1')).json(),{available:true,uploadedAt:sqlite.prepare('SELECT uploaded_at FROM delivery_proofs WHERE guide_id=1').get().uploaded_at,count:1});
 });
 test('old delivered guides remain readable without requiring a retroactive photo',async()=>{
- const r=await view(7,`origen_cliente=${own}`,'&info=1');assert.equal(r.status,200);assert.deepEqual(await r.json(),{available:false,uploadedAt:null});assert.equal(current(7).status,'Entregada');
+ const r=await view(7,`origen_cliente=${own}`,'&info=1');assert.equal(r.status,200);assert.deepEqual(await r.json(),{available:false,uploadedAt:null,count:0});assert.equal(current(7).status,'Entregada');
+});
+const jpeg=Buffer.from([255,216,255,224,0,16,74,70,73,70,0,1,255,217]);
+test('a delivery can carry several photographs, each served in order to authorised viewers',async()=>{
+ const photos=[file(),new File([jpeg],'b.jpg',{type:'image/jpeg'}),file()];
+ const r=await complete(8,photos);assert.equal(r.status,200,await r.clone().text());assert.equal(current(8).status,'Entregada');
+ const rows=sqlite.prepare('SELECT * FROM delivery_proofs WHERE guide_id=8 ORDER BY id').all();assert.equal(rows.length,3);
+ assert.deepEqual(rows.map(row=>row.mime_type),['image/png','image/jpeg','image/png']);for(const row of rows)assert.ok(objects.has(row.object_key));
+ assert.deepEqual(await (await view(8,`origen_cliente=${own}`,'&info=1')).json(),{available:true,uploadedAt:rows[0].uploaded_at,count:3});
+ const second=await view(8,'','&token=tracking-secret-8-abcdefghijklmnop&foto=2');assert.equal(second.status,200);assert.equal(second.headers.get('content-type'),'image/jpeg');assert.deepEqual(Buffer.from(await second.arrayBuffer()),jpeg);
+ assert.equal((await view(8,`origen_cliente=${own}`)).headers.get('content-type'),'image/png');
+ for(const bad of ['4','0','-1','x','1.5'])assert.equal((await view(8,`origen_cliente=${own}`,`&foto=${bad}`)).status,404);
+ assert.equal((await view(8,`origen_cliente=${other}`,'&foto=2')).status,404);
+});
+test('too many photographs or one invalid photograph leave the guide open and store nothing',async()=>{
+ const before=objects.size;
+ assert.equal((await complete(9,Array.from({length:7},file))).status,400);
+ assert.equal((await complete(9,[file(),new File(['<html>bad</html>'],'x.jpg',{type:'image/jpeg'})])).status,400);
+ assert.equal(current(9).status,'En ruta');assert.equal(objects.size,before);assert.equal(sqlite.prepare('SELECT COUNT(*) AS n FROM delivery_proofs WHERE guide_id=9').get().n,0);
+});
+test('a failed upload in the middle removes the photographs already stored',async()=>{
+ const before=objects.size;let puts=0;const put=bucket.put;
+ bucket.put=async(...args)=>{if(++puts===2)throw new Error('storage unavailable');return put(...args)};
+ try{assert.equal((await complete(9,[file(),file(),file()])).status,503)}finally{bucket.put=put}
+ assert.equal(current(9).status,'En ruta');assert.equal(objects.size,before);
+});
+test('delivering again after a status correction replaces the previous photographs',async()=>{
+ assert.equal((await complete(9,[file(),file()])).status,200);
+ const old=sqlite.prepare('SELECT object_key FROM delivery_proofs WHERE guide_id=9').all().map(row=>row.object_key);assert.equal(old.length,2);
+ sqlite.prepare("UPDATE delivery_requests SET status='En ruta',updated_at=3 WHERE id=9").run();
+ assert.equal((await complete(9,file())).status,200);
+ const now=sqlite.prepare('SELECT object_key FROM delivery_proofs WHERE guide_id=9').all().map(row=>row.object_key);assert.equal(now.length,1);
+ assert.ok(!old.includes(now[0]));for(const key of old)assert.ok(!objects.has(key));assert.ok(objects.has(now[0]));
 });

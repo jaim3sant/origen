@@ -1,3 +1,8 @@
+// Límites compartidos con el servidor (lib/delivery-proof.ts). El total queda por
+// debajo del límite de cuerpo de las funciones de Vercel (4,5 MB).
+export const MAX_DELIVERY_PHOTOS = 6;
+export const MAX_DELIVERY_UPLOAD_BYTES = 4 * 1024 * 1024;
+
 // Resize on the device and re-encode to JPEG before upload; this also removes EXIF.
 export async function prepareDeliveryPhoto(file: File): Promise<File> {
   if (!file.type.startsWith("image/") || file.type === "image/svg+xml") throw new Error("Selecciona una fotografía JPG, PNG o WebP.");
