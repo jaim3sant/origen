@@ -16,6 +16,7 @@ const SECRETS = [
   "CLIENT_AUTH_SECRET",
   "DRIVER_PIN",
   "DRIVER_SESSION_SECRET",
+  "SHEETS_GUIDE_TYPE",
 ] as const;
 
 declare global {

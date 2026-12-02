@@ -10,9 +10,11 @@ import {
 } from "../../../lib/delivery-statuses";
 import { queueSheetOperation, type SheetSyncOutcome } from "../../../lib/sheet-sync-state";
 import { SERVICE_TYPES } from "../../../lib/guide-input";
+import { isGuideType } from "../../../lib/guide-types";
 import { parseDeliveryLocation, type DeliveryLocation } from "../../../lib/delivery-location";
 import {
   createSheetOperationV1,
+  sheetsGuideTypeEnabled,
   type CanonicalSheetChanges,
 } from "../../../lib/google-sheets-sync";
 import { guideListQuery, nextGuideDate } from "../../../lib/guide-list-query";
@@ -122,6 +124,7 @@ export async function PATCH(request: Request) {
       deliveredAt?: string | null;
       notes?: string;
       serviceType?: string;
+      guideType?: string;
     };
     const editableFields = [
       "status",
@@ -135,6 +138,7 @@ export async function PATCH(request: Request) {
       "deliveredAt",
       "notes",
       "serviceType",
+      "guideType",
     ] as const;
     const hasChanges = editableFields.some(
       (field) => body[field] !== undefined,
@@ -170,7 +174,8 @@ export async function PATCH(request: Request) {
       (body.serviceType !== undefined &&
         !SERVICE_TYPES.includes(
           body.serviceType as (typeof SERVICE_TYPES)[number],
-        ))
+        )) ||
+      (body.guideType !== undefined && !isGuideType(body.guideType))
     )
       return Response.json(
         { error: "Actualización inválida" },
@@ -234,6 +239,7 @@ export async function PATCH(request: Request) {
     if (body.scheduledAt !== undefined) changes.scheduledAt = body.scheduledAt;
     if (body.notes !== undefined) changes.notes = body.notes.trim();
     if (body.serviceType !== undefined) changes.serviceType = body.serviceType;
+    if (body.guideType !== undefined) changes.guideType = body.guideType;
     if (
       body.deliveredAt !== undefined ||
       (nextStatus === "Entregada" && current.status !== "Entregada")
@@ -269,6 +275,12 @@ export async function PATCH(request: Request) {
         guide.serviceType
       )
         sheetChanges.tipoServicio = guide.serviceType;
+      if (
+        body.guideType !== undefined &&
+        guide.guideType !== current.guideType &&
+        sheetsGuideTypeEnabled()
+      )
+        sheetChanges.tipoGuia = guide.guideType;
       if (body.status !== undefined && nextStatus !== current.status) {
         sheetChanges.estado = nextStatus;
         if (guide.scheduledAt) sheetChanges.fechaProgramada = guide.scheduledAt;

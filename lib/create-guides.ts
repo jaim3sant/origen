@@ -15,7 +15,7 @@ export async function createGuides(params: { company: string; pedidos: GuideInpu
   const now = Date.now(), fingerprint = await creationHash([company, input]);
   const key = await creationHash([company, params.source, requestId, index, fingerprint]);
   const token = crypto.randomUUID().replaceAll("-", "");
-  const inserted = await db.prepare(INSERT_GUIDE_SQL).bind(company, input.point, input.address, input.boxes, input.scheduledAt, input.notes, input.serviceType ?? null, params.source, token, now, now, key, fingerprint, key, key, company, fingerprint, now - DUPLICATE_WINDOW_MS).first<CreatedRow>();
+  const inserted = await db.prepare(INSERT_GUIDE_SQL).bind(company, input.point, input.address, input.boxes, input.scheduledAt, input.notes, input.serviceType ?? null, input.guideType, params.source, token, now, now, key, fingerprint, key, key, company, fingerprint, now - DUPLICATE_WINDOW_MS).first<CreatedRow>();
   const row = inserted ?? await db.prepare("SELECT * FROM delivery_requests WHERE id = (SELECT guide_id FROM guide_creation_receipts WHERE creation_key = ?) OR creation_key = ? OR (company = ? AND creation_fingerprint = ? AND created_at >= ? AND status != 'Cancelada') ORDER BY created_at DESC LIMIT 1").bind(key, key, company, fingerprint, now - DUPLICATE_WINDOW_MS).first<CreatedRow>();
   if (!row) throw new Error("No se pudo recuperar la solicitud. Reintenta con los mismos datos.");
   // La ubicación va aparte del INSERT deduplicado; un reintento la completa si faltó.

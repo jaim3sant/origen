@@ -28,6 +28,7 @@ export async function GET(request: Request) {
       guideCode: deliveryRequests.guideCode,
       trackingToken: deliveryRequests.trackingToken,
       deliveryPoint: deliveryRequests.deliveryPoint,
+      guideType: deliveryRequests.guideType,
       deliveryAddress: deliveryRequests.deliveryAddress,
       deliveryPlaceId: deliveryRequests.deliveryPlaceId, deliveryLat: deliveryRequests.deliveryLat, deliveryLng: deliveryRequests.deliveryLng,
       boxes: deliveryRequests.boxes,

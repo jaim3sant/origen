@@ -4,9 +4,12 @@ import GuideAlerts from "./components/GuideAlerts";
 import LoadingScreen from "./components/LoadingScreen";
 import DatePicker from "./components/DatePicker";
 import AddressField from "./components/AddressField";
+import { GuideTypePicker } from "./components/GuideType";
+import { DEFAULT_GUIDE_TYPE, guideTypeLabels } from "../lib/guide-types";
 import type { DeliveryLocation } from "../lib/delivery-location";
 import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 type Pedido = {
+  tipoGuia: string;
   punto: string;
   direccion: string;
   ubicacion: DeliveryLocation | null;
@@ -18,6 +21,7 @@ type Pedido = {
 };
 type GuiaCreada = { codigo: string; token: string; empresa?: string };
 const vacio = (): Pedido => ({
+  tipoGuia: DEFAULT_GUIDE_TYPE,
   punto: "",
   direccion: "",
   ubicacion: null,
@@ -273,16 +277,17 @@ export default function Home() {
                   </button>
                 </div>
               </div>
+              <GuideTypePicker tone="dark" value={p.tipoGuia} onChange={(tipo) => actualizar(i, "tipoGuia", tipo)} />
               <div className="fields">
                 <label>
                   <span className="field-label">
-                    Cliente / destinatario <b>*</b>
+                    {guideTypeLabels(p.tipoGuia).point} <b>*</b>
                   </span>
                   <input
                     required
                     value={p.punto}
                     onChange={(e) => actualizar(i, "punto", e.target.value)}
-                    placeholder="Ej. Supermaxi, Mi Comisariato o Coral"
+                    placeholder={guideTypeLabels(p.tipoGuia).pointPlaceholder}
                   />
                 </label>
                 <div className="quantity-field">
@@ -324,10 +329,10 @@ export default function Home() {
                 </div>
                 <label className="schedule-field">
                   <span className="field-label">
-                    Fecha de entrega <b>*</b>
+                    {guideTypeLabels(p.tipoGuia).date} <b>*</b>
                   </span>
                   <DatePicker
-                    aria-label="Fecha de entrega"
+                    aria-label={guideTypeLabels(p.tipoGuia).date}
                     required
                     tone="light"
                     value={p.fecha}
@@ -336,7 +341,7 @@ export default function Home() {
                 </label>
                 <label className="schedule-field">
                   <span className="field-label">
-                    Hora de entrega <b>*</b>
+                    {guideTypeLabels(p.tipoGuia).time} <b>*</b>
                   </span>
                   <select
                     required
@@ -355,7 +360,7 @@ export default function Home() {
                 </label>
                 <AddressField
                   className="delivery-address"
-                  label={<span className="field-label">Dirección de entrega <b>*</b></span>}
+                  label={<span className="field-label">{guideTypeLabels(p.tipoGuia).address} <b>*</b></span>}
                   required
                   address={p.direccion}
                   location={p.ubicacion}

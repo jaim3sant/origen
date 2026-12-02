@@ -68,6 +68,16 @@ Requiere `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY`: una clave con **Maps JavaScript API*
 para desarrollo). Se incrusta al compilar, así que en Vercel debe definirse antes del
 build. Sin la clave, el campo de dirección funciona como texto normal.
 
+## Tipos de guía
+
+Cada guía es **Envío** (de la bodega del cliente al destino), **Retiro** o **Devolución**
+(del punto indicado a la bodega del cliente). Se elige al crearla en el portal y en el
+panel, y administración puede corregirla. Es independiente del tipo de servicio.
+
+El tipo se envía al Google Sheet como `tipoGuia` solo con `ORIGEN_SHEETS_GUIDE_TYPE=1`.
+Activarla únicamente cuando la hoja tenga la columna "Tipo guía" y el Apps Script la
+escriba y la devuelva en `verifiedValues`; si no, las guías quedarían sin sincronizar.
+
 ## Puesta en producción (Turso)
 
 Los datos de producción van en `.env.production.local` (ignorado por git), nunca en

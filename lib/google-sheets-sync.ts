@@ -5,6 +5,7 @@ export type CanonicalSheetChanges = {
   estado?: string;
   cajasSolicitadas?: number;
   tipoServicio?: string;
+  tipoGuia?: string;
   cajasEntregadas?: number | null;
   fechaProgramada?: string | null;
   fechaEntregaReal?: string | null;
@@ -130,6 +131,14 @@ export function parsePendingSheetOperations(value?: string | null): SheetSyncOpe
 declare global {
   var __ORIGEN_SHEETS_WEBHOOK_URL__: string | undefined;
   var __ORIGEN_SHEETS_SECURITY_KEY__: string | undefined;
+  var __ORIGEN_SHEETS_GUIDE_TYPE__: string | undefined;
+}
+
+// El Apps Script confirma cada campo que recibe; si aún no conoce "tipoGuia", las
+// guías quedarían sin sincronizar. Por eso se envía solo con ORIGEN_SHEETS_GUIDE_TYPE=1,
+// una vez que el Sheet tiene la columna y el Apps Script la escribe y la confirma.
+export function sheetsGuideTypeEnabled() {
+  return ["1", "true", "si", "sí"].includes((globalThis.__ORIGEN_SHEETS_GUIDE_TYPE__ ?? "").trim().toLowerCase());
 }
 
 const DATE_FIELDS = new Set(["fechaCreacion", "fechaProgramada", "fechaEntregaReal"]);

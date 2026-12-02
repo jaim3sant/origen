@@ -28,4 +28,6 @@ export function seedClient(sqlite, username, company) {
 }
 
 // Columnas de ubicación (drizzle/0023) para las tablas de guías creadas a mano en las pruebas.
-export const DELIVERY_LOCATION_SQL = (await import('node:fs')).readFileSync(new URL('../../drizzle/0023_delivery_location.sql', import.meta.url), 'utf8').replaceAll('--> statement-breakpoint', '');
+// Columnas añadidas a delivery_requests después de v103: ubicación (0023) y tipo de guía (0026).
+const { readFileSync: readMigration } = await import('node:fs');
+export const DELIVERY_LOCATION_SQL = ['0023_delivery_location.sql', '0026_guide_type.sql'].map(file => readMigration(new URL(`../../drizzle/${file}`, import.meta.url), 'utf8').replaceAll('--> statement-breakpoint', '')).join(';\n');

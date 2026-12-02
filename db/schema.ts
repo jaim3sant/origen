@@ -19,6 +19,8 @@ export const deliveryRequests = sqliteTable("delivery_requests", {
   scheduledAt: text("scheduled_at").notNull(),
   notes: text("notes").notNull().default(""),
   serviceType: text("service_type"),
+  // Envío, Retiro o Devolución (lib/guide-types.ts).
+  guideType: text("guide_type").notNull().default("Envío"),
   creationSource: text("creation_source").notNull().default("Cliente"),
   status: text("status").notNull().default("Solicitada"),
   deliveredAt: integer("delivered_at", { mode: "timestamp_ms" }),

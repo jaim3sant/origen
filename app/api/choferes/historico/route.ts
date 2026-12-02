@@ -24,7 +24,7 @@ export async function GET(request: Request) {
   try {
     const guias = await getDb().select({
       id: deliveryRequests.id, guideCode: deliveryRequests.guideCode,
-      company: deliveryRequests.company, deliveryPoint: deliveryRequests.deliveryPoint,
+      company: deliveryRequests.company, deliveryPoint: deliveryRequests.deliveryPoint, guideType: deliveryRequests.guideType,
       deliveryAddress: deliveryRequests.deliveryAddress,
       deliveryPlaceId: deliveryRequests.deliveryPlaceId, deliveryLat: deliveryRequests.deliveryLat, deliveryLng: deliveryRequests.deliveryLng, boxes: deliveryRequests.boxes,
       scheduledAt: deliveryRequests.scheduledAt, notes: deliveryRequests.notes,

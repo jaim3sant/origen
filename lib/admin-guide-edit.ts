@@ -1,4 +1,5 @@
 import type { DeliveryLocation } from "./delivery-location";
+import { DEFAULT_GUIDE_TYPE } from "./guide-types";
 
 export type EditableGuide = {
   id: number;
@@ -13,11 +14,13 @@ export type EditableGuide = {
   scheduledAt: string;
   deliveredAt: string | null;
   serviceType: string | null;
+  guideType?: string | null;
   status: string;
   notes: string;
 };
 
 export type GuideEditForm = {
+  guideType: string;
   company: string;
   deliveryPoint: string;
   deliveryAddress: string;
@@ -44,6 +47,7 @@ export function guideLocation(guide: EditableGuide): DeliveryLocation | null {
 
 export function guideToEditForm(guide: EditableGuide): GuideEditForm {
   return {
+    guideType: guide.guideType || DEFAULT_GUIDE_TYPE,
     company: guide.company,
     deliveryPoint: guide.deliveryPoint,
     deliveryAddress: guide.deliveryAddress,
@@ -60,6 +64,7 @@ export function buildGuideEditPatch(guide: EditableGuide, edit: GuideEditForm) {
   const boxes = Number(edit.boxes);
   const patch: Record<string, unknown> = { id: guide.id };
 
+  if (edit.guideType !== (guide.guideType || DEFAULT_GUIDE_TYPE)) patch.guideType = edit.guideType;
   if (edit.company !== guide.company) patch.company = edit.company;
   if (edit.deliveryPoint !== guide.deliveryPoint) patch.deliveryPoint = edit.deliveryPoint;
   if (edit.deliveryAddress !== guide.deliveryAddress) patch.deliveryAddress = edit.deliveryAddress;

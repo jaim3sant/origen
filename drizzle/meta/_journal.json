@@ -183,6 +183,13 @@
       "when": 1796150987525,
       "tag": "0025_delivery_proof_photos",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "6",
+      "when": 1796171694630,
+      "tag": "0026_guide_type",
+      "breakpoints": true
     }
   ]
 }

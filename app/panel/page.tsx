@@ -13,6 +13,8 @@ import LoadingScreen from "../components/LoadingScreen";
 import DatePicker from "../components/DatePicker";
 import DeliveryProof from "../components/DeliveryProof";
 import AddressField from "../components/AddressField";
+import { GuideTypeBadge, GuideTypePicker } from "../components/GuideType";
+import { DEFAULT_GUIDE_TYPE, GUIDE_TYPES, guideTypeLabels } from "../../lib/guide-types";
 import { googleMapsUrl, type DeliveryLocation } from "../../lib/delivery-location";
 import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -37,9 +39,11 @@ type Guia = {
   deliveredAt: string | null;
   notes: string;
   serviceType: string | null;
+  guideType: string;
   status: string;
 };
 type NuevaGuia = {
+  tipoGuia: string;
   empresa: string;
   clientePuntual: string;
   punto: string;
@@ -60,6 +64,7 @@ type SyncHealth = {
 };
 const estados: readonly string[] = operationalStatuses;
 const nuevaVacia = (): NuevaGuia => ({
+  tipoGuia: DEFAULT_GUIDE_TYPE,
   empresa: "",
   clientePuntual: "",
   punto: "",
@@ -366,7 +371,7 @@ export default function Panel() {
     creationInFlight.current = true;
     setGuardando(true);
     try {
-      const body = { company, pedidos: [{ punto: nueva.punto, direccion: nueva.direccion, ubicacion: nueva.ubicacion, cajas: nueva.cajas, fechaHora: `${nueva.fecha}T${nueva.bloque}`, tipoServicio: nueva.tipoServicio, notas: nueva.notas }] };
+      const body = { company, pedidos: [{ punto: nueva.punto, direccion: nueva.direccion, ubicacion: nueva.ubicacion, cajas: nueva.cajas, fechaHora: `${nueva.fecha}T${nueva.bloque}`, tipoServicio: nueva.tipoServicio, tipoGuia: nueva.tipoGuia, notas: nueva.notas }] };
       const payload = JSON.stringify(body);
       if (creationAttempt.current?.payload !== payload) creationAttempt.current = { payload, requestId: crypto.randomUUID() };
       const r = await fetch("/api/guias", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...body, requestId: creationAttempt.current.requestId }) });
@@ -661,7 +666,7 @@ export default function Panel() {
                       <span>{fecha.toLocaleTimeString("es-EC", { hour: "2-digit", minute: "2-digit", hourCycle: "h23" })}</span>
                     </div>
                     <div className="guide-row-client">
-                      <code>{g.guideCode}</code>
+                      <code>{g.guideCode}</code> <GuideTypeBadge type={g.guideType} />
                       <h2 className="guide-company">{g.company}</h2>
                       <p className={`guide-boxes ${g.boxes === 0 ? "pending-boxes" : ""}`}>
                         {g.boxes > 0 ? (
@@ -717,7 +722,7 @@ export default function Panel() {
                         )}
                         {g.deliveryAddress && (
                           <div className="wide">
-                            <dt>Dirección de entrega</dt>
+                            <dt>{guideTypeLabels(g.guideType).address}</dt>
                             <dd>
                               {g.deliveryAddress}{" "}
                               <a className="guide-map-link" href={googleMapsUrl(g)} target="_blank" rel="noopener noreferrer">Ver en el mapa ↗</a>
@@ -957,6 +962,7 @@ export default function Panel() {
                 ×
               </button>
             </div>
+            <GuideTypePicker tone="dark" value={nueva.tipoGuia} onChange={(tipoGuia) => setNueva({ ...nueva, tipoGuia })} />
             <label>
               Empresa / cliente
               <select
@@ -991,7 +997,7 @@ export default function Panel() {
             )}
             <div className="admin-form-grid">
               <label>
-                Punto de entrega
+                {guideTypeLabels(nueva.tipoGuia).point}
                 <input
                   required
                   value={nueva.punto}
@@ -1023,7 +1029,7 @@ export default function Panel() {
                 />
               </label>
               <label>
-                Hora de entrega
+                {guideTypeLabels(nueva.tipoGuia).time}
                 <select
                   required
                   value={nueva.bloque}
@@ -1043,7 +1049,7 @@ export default function Panel() {
               </label>
               <AddressField
                 className="wide"
-                label="Dirección de entrega"
+                label={guideTypeLabels(nueva.tipoGuia).address}
                 required
                 address={nueva.direccion}
                 location={nueva.ubicacion}
@@ -1130,7 +1136,16 @@ export default function Panel() {
                 />
               </label>
               <label>
-                Punto de entrega
+                Tipo de guía
+                <select
+                  value={edicion.guideType}
+                  onChange={(e) => setEdicion({ ...edicion, guideType: e.target.value })}
+                >
+                  {GUIDE_TYPES.map((type) => <option key={type}>{type}</option>)}
+                </select>
+              </label>
+              <label>
+                {guideTypeLabels(edicion.guideType).point}
                 <input
                   required
                   maxLength={180}
@@ -1154,7 +1169,7 @@ export default function Panel() {
               </label>
               <AddressField
                 className="wide"
-                label="Dirección de entrega"
+                label={guideTypeLabels(edicion.guideType).address}
                 required
                 address={edicion.deliveryAddress}
                 location={edicion.deliveryLocation}
@@ -1172,7 +1187,7 @@ export default function Panel() {
                 />
               </label>
               <label>
-                Hora de entrega
+                {guideTypeLabels(edicion.guideType).time}
                 <select
                   required
                   value={edicion.scheduledAt.slice(11, 16)}

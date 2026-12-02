@@ -19,6 +19,7 @@ const supermercado = {
 
 test("the editor preloads every permitted current D1 value", () => {
   assert.deepEqual(guideToEditForm(supermercado), {
+    guideType: "Envío",
     company: "The Pink Stuff",
     deliveryPoint: "Coral Supermercados",
     deliveryAddress: "Bodegas Inmoconsa",
@@ -54,4 +55,10 @@ test("opening and saving does not submit protected operational fields", () => {
   assert.deepEqual(patch, { id: 98, notes: "Corrección administrativa" });
   assert.equal("boxesDelivered" in patch, false);
   assert.equal("serviceType" in patch, false);
+});
+
+test("changing only the guide type sends just that field", () => {
+  const form = guideToEditForm({ ...supermercado, guideType: "Envío" });
+  assert.deepEqual(buildGuideEditPatch({ ...supermercado, guideType: "Envío" }, { ...form, guideType: "Devolución" }), { id: 98, guideType: "Devolución" });
+  assert.deepEqual(buildGuideEditPatch({ ...supermercado, guideType: "Devolución" }, guideToEditForm({ ...supermercado, guideType: "Devolución" })), { id: 98 });
 });

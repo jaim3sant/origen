@@ -6,6 +6,8 @@ import GuideAlerts from "../components/GuideAlerts";
 import LoadingScreen from "../components/LoadingScreen";
 import DatePicker from "../components/DatePicker";
 import DeliveryProof from "../components/DeliveryProof";
+import { GuideTypeBadge } from "../components/GuideType";
+import { guideTypeLabels, isInboundGuide } from "../../lib/guide-types";
 import { MAX_DELIVERY_PHOTOS, MAX_DELIVERY_UPLOAD_BYTES, prepareDeliveryPhoto } from "../../lib/prepare-delivery-photo";
 import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 type Guia = {
@@ -13,6 +15,7 @@ type Guia = {
   guideCode: string;
   company: string;
   deliveryPoint: string;
+  guideType?: string;
   deliveryAddress: string;
   deliveryPlaceId?: string | null;
   deliveryLat?: number | null;
@@ -470,8 +473,9 @@ export default function Choferes() {
               <article key={g.id}>
                 <div className="driver-order">{i + 1}</div>
                 <div className="driver-card-content">
+                  <GuideTypeBadge type={g.guideType} />
                   <span className="driver-card-label">
-                    Empresa / cliente de retiro
+                    {guideTypeLabels(g.guideType).company}
                   </span>
                   <h2 className="driver-company">{g.company}</h2>
                   <p
@@ -485,8 +489,9 @@ export default function Choferes() {
                       <>⚠ Cajas por confirmar</>
                     )}
                   </p>
-                  <span className="driver-card-label">Punto de entrega</span>
+                  <span className="driver-card-label">{guideTypeLabels(g.guideType).point}</span>
                   <h3 className="driver-destination">{g.deliveryPoint}</h3>
+                  {isInboundGuide(g.guideType) && <span className="guide-direction">{guideTypeLabels(g.guideType).direction}</span>}
                   {g.deliveryAddress && <address>{g.deliveryAddress}</address>}
                   <time dateTime={g.scheduledAt}>
                     {g.scheduledAt.slice(0, 10).split("-").reverse().join("/")}{" "}

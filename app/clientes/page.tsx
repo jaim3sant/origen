@@ -3,6 +3,8 @@ import { useRefreshOnReturn } from "../components/useRefreshOnReturn";
 import GuideAlerts from "../components/GuideAlerts";
 import LoadingScreen from "../components/LoadingScreen";
 import DeliveryProof from "../components/DeliveryProof";
+import { GuideTypeBadge } from "../components/GuideType";
+import { guideTypeLabels } from "../../lib/guide-types";
 import { googleMapsUrl } from "../../lib/delivery-location";
 import { FormEvent, useEffect, useRef, useState } from "react";
 
@@ -11,6 +13,7 @@ type Guia = {
   guideCode: string | null;
   trackingToken: string | null;
   deliveryPoint: string;
+  guideType?: string;
   deliveryAddress: string;
   deliveryPlaceId?: string | null;
   deliveryLat?: number | null;
@@ -246,7 +249,8 @@ export default function Clientes() {
           guias.map((g) => (
             <article key={g.id}>
               <div className="guide-priority">
-                <span className="guide-label">Empresa / cliente de retiro</span>
+                <GuideTypeBadge type={g.guideType} />
+                <span className="guide-label">{guideTypeLabels(g.guideType).company}</span>
                 <h2 className="guide-company">{empresa}</h2>
                 <p
                   className={`guide-boxes ${g.boxes === 0 ? "pending-boxes" : ""}`}
@@ -300,7 +304,7 @@ export default function Clientes() {
                       Confirmar cantidad de cajas
                     </button>
                   ))}
-                <span className="guide-label">Punto de entrega</span>
+                <span className="guide-label">{guideTypeLabels(g.guideType).point}</span>
                 <h3 className="guide-destination">{g.deliveryPoint}</h3>
                 {g.deliveryAddress && (
                   <small>
