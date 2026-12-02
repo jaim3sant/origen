@@ -6,6 +6,8 @@ export type CanonicalSheetChanges = {
   cajasSolicitadas?: number;
   tipoServicio?: string;
   tipoGuia?: string;
+  motivoDevolucion?: string;
+  destinoDevolucion?: string;
   cajasEntregadas?: number | null;
   fechaProgramada?: string | null;
   fechaEntregaReal?: string | null;

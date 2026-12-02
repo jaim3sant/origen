@@ -806,3 +806,21 @@ body img[src="/brand/origen-logo-transparent.png"] {
 .guide-type-badge { display:inline-block; vertical-align:middle; margin:2px 0; padding:3px 9px; border-radius:999px; font-size:11px; font-weight:900; letter-spacing:.04em; text-transform:uppercase; background:#f2a46b; color:#2a1606; }
 .guide-type-badge[data-type="Retiro"] { background:#9fd3f5; color:#082238; }
 .guide-direction { display:block; font-size:12px; opacity:.8; margin-top:2px; }
+.return-details { grid-column:1/-1; border:1px dashed #cbd5e1; border-radius:12px; padding:12px 14px 14px; margin:0 0 14px; display:grid; gap:12px; min-width:0; }
+.return-details legend { font-size:13px; font-weight:800; padding:0 6px; }
+.return-reasons { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+.return-reasons label { position:relative; padding:10px 12px; border:1px solid #cbd5e1; border-radius:10px; cursor:pointer; font-size:13.5px; font-weight:700; }
+.return-reasons label.selected { border-color:#102746; box-shadow:inset 0 0 0 1px #102746; background:#eef3fa; }
+.return-reasons input { position:absolute; opacity:0; pointer-events:none; }
+.return-reasons label:has(input:focus-visible) { outline:2px solid #102746; outline-offset:2px; }
+.return-details .return-destination, .return-details .return-address { display:grid; gap:6px; font-size:13px; font-weight:700; }
+.return-details select, .return-details input[type=text], .return-details .return-address input { width:100%; min-height:44px; }
+.return-note { margin:0; font-size:12.5px; line-height:1.45; }
+.return-details.dark { border-color:#65738a; }
+.return-details.dark legend { color:#dce2ea; }
+.return-details.dark .return-reasons label { border-color:#65738a; color:#fff; background:#142746; }
+.return-details.dark .return-reasons label.selected { border-color:var(--beige); box-shadow:inset 0 0 0 1px var(--beige); background:#1f3a63; }
+.return-details.dark .return-destination, .return-details.dark .return-address { color:#dce2ea; }
+.return-details.dark .return-note { color:#f2c06b; }
+.return-summary { margin:6px 0 0; font-size:13px; line-height:1.45; }
+@media(max-width:520px) { .return-reasons { grid-template-columns:1fr; } }

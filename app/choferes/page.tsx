@@ -6,8 +6,8 @@ import GuideAlerts from "../components/GuideAlerts";
 import LoadingScreen from "../components/LoadingScreen";
 import DatePicker from "../components/DatePicker";
 import DeliveryProof from "../components/DeliveryProof";
-import { GuideTypeBadge } from "../components/GuideType";
-import { guideTypeLabels, isInboundGuide } from "../../lib/guide-types";
+import { GuideTypeBadge, ReturnSummary } from "../components/GuideType";
+import { guideTypeLabels, isDiscardReturn, isInboundGuide } from "../../lib/guide-types";
 import { MAX_DELIVERY_PHOTOS, MAX_DELIVERY_UPLOAD_BYTES, prepareDeliveryPhoto } from "../../lib/prepare-delivery-photo";
 import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 type Guia = {
@@ -16,6 +16,9 @@ type Guia = {
   company: string;
   deliveryPoint: string;
   guideType?: string;
+  returnReason?: string | null;
+  returnDestination?: string | null;
+  returnAddress?: string | null;
   deliveryAddress: string;
   deliveryPlaceId?: string | null;
   deliveryLat?: number | null;
@@ -319,8 +322,9 @@ export default function Choferes() {
     <main className="driver-shell">
       {proofGuide && <div className="proof-overlay">
         <form className="proof-dialog" role="dialog" aria-modal="true" aria-labelledby="proof-title" onSubmit={confirmarEntrega}>
-          <span className="eyebrow">COMPROBANTE DE ENTREGA</span>
-          <h2 id="proof-title">Fotografías del producto entregado</h2>
+          <span className="eyebrow">{isDiscardReturn(proofGuide) ? "COMPROBANTE DE DESECHO" : "COMPROBANTE DE ENTREGA"}</span>
+          <h2 id="proof-title">{isDiscardReturn(proofGuide) ? "Fotografías del desecho" : "Fotografías del producto entregado"}</h2>
+          {isDiscardReturn(proofGuide) && <p>Toma fotos de la mercadería caducada al momento de desecharla. Son la constancia del desecho.</p>}
           <p>{proofGuide.guideCode} · {proofGuide.deliveryPoint}</p>
           {photos.length < MAX_DELIVERY_PHOTOS && <>
             <label>{photos.length ? "Tomar otra foto" : "Tomar foto (obligatoria)"}
@@ -340,7 +344,7 @@ export default function Choferes() {
           {proofError && <p className="error" role="alert">{proofError}</p>}
           <div className="proof-actions">
             <button type="button" disabled={savingProof} onClick={() => { setProofGuide(null); setPhotos([]); }}>Volver</button>
-            <button className="driver-primary" disabled={savingProof || !photos.length}>{savingProof ? "Guardando fotos y entrega…" : photos.length > 1 ? `Subir ${photos.length} fotos y confirmar entrega` : "Subir foto y confirmar entrega"}</button>
+            <button className="driver-primary" disabled={savingProof || !photos.length}>{savingProof ? "Guardando fotos…" : `${photos.length > 1 ? `Subir ${photos.length} fotos` : "Subir foto"} y confirmar ${isDiscardReturn(proofGuide) ? "desecho" : "entrega"}`}</button>
           </div>
         </form>
       </div>}
@@ -467,7 +471,7 @@ export default function Choferes() {
               Solicitada: "Confirmar guía",
               Confirmada: "Confirmar retiro",
               Retirada: "Iniciar ruta",
-              "En ruta": "Confirmar entrega",
+              "En ruta": isDiscardReturn(g) ? "Confirmar desecho" : "Confirmar entrega",
             };
             return (
               <article key={g.id}>
@@ -491,7 +495,8 @@ export default function Choferes() {
                   </p>
                   <span className="driver-card-label">{guideTypeLabels(g.guideType).point}</span>
                   <h3 className="driver-destination">{g.deliveryPoint}</h3>
-                  {isInboundGuide(g.guideType) && <span className="guide-direction">{guideTypeLabels(g.guideType).direction}</span>}
+                  {isInboundGuide(g.guideType) && !g.returnReason && <span className="guide-direction">{guideTypeLabels(g.guideType).direction}</span>}
+                  <ReturnSummary guide={g} />
                   {g.deliveryAddress && <address>{g.deliveryAddress}</address>}
                   <time dateTime={g.scheduledAt}>
                     {g.scheduledAt.slice(0, 10).split("-").reverse().join("/")}{" "}

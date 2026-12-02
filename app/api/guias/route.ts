@@ -10,7 +10,7 @@ import {
 } from "../../../lib/delivery-statuses";
 import { queueSheetOperation, type SheetSyncOutcome } from "../../../lib/sheet-sync-state";
 import { SERVICE_TYPES } from "../../../lib/guide-input";
-import { isGuideType } from "../../../lib/guide-types";
+import { isGuideType, normalizeReturnDetails } from "../../../lib/guide-types";
 import { parseDeliveryLocation, type DeliveryLocation } from "../../../lib/delivery-location";
 import {
   createSheetOperationV1,
@@ -125,6 +125,9 @@ export async function PATCH(request: Request) {
       notes?: string;
       serviceType?: string;
       guideType?: string;
+      returnReason?: string | null;
+      returnDestination?: string | null;
+      returnAddress?: string;
     };
     const editableFields = [
       "status",
@@ -139,6 +142,9 @@ export async function PATCH(request: Request) {
       "notes",
       "serviceType",
       "guideType",
+      "returnReason",
+      "returnDestination",
+      "returnAddress",
     ] as const;
     const hasChanges = editableFields.some(
       (field) => body[field] !== undefined,
@@ -240,6 +246,20 @@ export async function PATCH(request: Request) {
     if (body.notes !== undefined) changes.notes = body.notes.trim();
     if (body.serviceType !== undefined) changes.serviceType = body.serviceType;
     if (body.guideType !== undefined) changes.guideType = body.guideType;
+    const touchesReturn = ["guideType", "returnReason", "returnDestination", "returnAddress"].some(
+      (field) => body[field as keyof typeof body] !== undefined,
+    );
+    if (touchesReturn) {
+      try {
+        Object.assign(changes, normalizeReturnDetails(body.guideType ?? current.guideType, {
+          reason: body.returnReason !== undefined ? body.returnReason : current.returnReason,
+          destination: body.returnDestination !== undefined ? body.returnDestination : current.returnDestination ?? undefined,
+          address: body.returnAddress !== undefined ? body.returnAddress : current.returnAddress,
+        }));
+      } catch (error) {
+        return Response.json({ error: error instanceof Error ? error.message : "Datos de devolución inválidos" }, { status: 400 });
+      }
+    }
     if (
       body.deliveredAt !== undefined ||
       (nextStatus === "Entregada" && current.status !== "Entregada")
@@ -276,11 +296,15 @@ export async function PATCH(request: Request) {
       )
         sheetChanges.tipoServicio = guide.serviceType;
       if (
-        body.guideType !== undefined &&
-        guide.guideType !== current.guideType &&
-        sheetsGuideTypeEnabled()
-      )
+        sheetsGuideTypeEnabled() &&
+        (guide.guideType !== current.guideType ||
+          guide.returnReason !== current.returnReason ||
+          guide.returnDestination !== current.returnDestination)
+      ) {
         sheetChanges.tipoGuia = guide.guideType;
+        sheetChanges.motivoDevolucion = guide.returnReason ?? "";
+        sheetChanges.destinoDevolucion = guide.returnDestination ?? "";
+      }
       if (body.status !== undefined && nextStatus !== current.status) {
         sheetChanges.estado = nextStatus;
         if (guide.scheduledAt) sheetChanges.fechaProgramada = guide.scheduledAt;

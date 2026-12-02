@@ -4,12 +4,15 @@ import GuideAlerts from "./components/GuideAlerts";
 import LoadingScreen from "./components/LoadingScreen";
 import DatePicker from "./components/DatePicker";
 import AddressField from "./components/AddressField";
-import { GuideTypePicker } from "./components/GuideType";
-import { DEFAULT_GUIDE_TYPE, guideTypeLabels } from "../lib/guide-types";
+import { GuideTypePicker, ReturnDetailsFields } from "./components/GuideType";
+import { DEFAULT_GUIDE_TYPE, DEFAULT_RETURN_DESTINATION, guideTypeLabels } from "../lib/guide-types";
 import type { DeliveryLocation } from "../lib/delivery-location";
 import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 type Pedido = {
   tipoGuia: string;
+  motivoDevolucion: string;
+  destinoDevolucion: string;
+  direccionDestino: string;
   punto: string;
   direccion: string;
   ubicacion: DeliveryLocation | null;
@@ -22,6 +25,9 @@ type Pedido = {
 type GuiaCreada = { codigo: string; token: string; empresa?: string };
 const vacio = (): Pedido => ({
   tipoGuia: DEFAULT_GUIDE_TYPE,
+  motivoDevolucion: "",
+  destinoDevolucion: DEFAULT_RETURN_DESTINATION,
+  direccionDestino: "",
   punto: "",
   direccion: "",
   ubicacion: null,
@@ -278,6 +284,15 @@ export default function Home() {
                 </div>
               </div>
               <GuideTypePicker tone="dark" value={p.tipoGuia} onChange={(tipo) => actualizar(i, "tipoGuia", tipo)} />
+              {p.tipoGuia === "Devolución" && (
+                <ReturnDetailsFields
+                  tone="dark"
+                  value={{ reason: p.motivoDevolucion, destination: p.destinoDevolucion, address: p.direccionDestino }}
+                  onChange={(v) =>
+                    setPedidos((actuales) => actuales.map((item, idx) => (idx === i ? { ...item, motivoDevolucion: v.reason, destinoDevolucion: v.destination, direccionDestino: v.address } : item)))
+                  }
+                />
+              )}
               <div className="fields">
                 <label>
                   <span className="field-label">

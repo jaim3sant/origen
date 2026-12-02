@@ -1,5 +1,5 @@
 import type { DeliveryLocation } from "./delivery-location";
-import { DEFAULT_GUIDE_TYPE } from "./guide-types";
+import { DEFAULT_GUIDE_TYPE, DEFAULT_RETURN_DESTINATION } from "./guide-types";
 
 export type EditableGuide = {
   id: number;
@@ -15,12 +15,18 @@ export type EditableGuide = {
   deliveredAt: string | null;
   serviceType: string | null;
   guideType?: string | null;
+  returnReason?: string | null;
+  returnDestination?: string | null;
+  returnAddress?: string | null;
   status: string;
   notes: string;
 };
 
 export type GuideEditForm = {
   guideType: string;
+  returnReason: string;
+  returnDestination: string;
+  returnAddress: string;
   company: string;
   deliveryPoint: string;
   deliveryAddress: string;
@@ -48,6 +54,9 @@ export function guideLocation(guide: EditableGuide): DeliveryLocation | null {
 export function guideToEditForm(guide: EditableGuide): GuideEditForm {
   return {
     guideType: guide.guideType || DEFAULT_GUIDE_TYPE,
+    returnReason: guide.returnReason ?? "",
+    returnDestination: guide.returnDestination ?? DEFAULT_RETURN_DESTINATION,
+    returnAddress: guide.returnAddress ?? "",
     company: guide.company,
     deliveryPoint: guide.deliveryPoint,
     deliveryAddress: guide.deliveryAddress,
@@ -65,6 +74,13 @@ export function buildGuideEditPatch(guide: EditableGuide, edit: GuideEditForm) {
   const patch: Record<string, unknown> = { id: guide.id };
 
   if (edit.guideType !== (guide.guideType || DEFAULT_GUIDE_TYPE)) patch.guideType = edit.guideType;
+  // Los datos de devolución se envían juntos para que el servidor los valide como un todo.
+  if (edit.guideType === "Devolución" && (
+    patch.guideType !== undefined ||
+    edit.returnReason !== (guide.returnReason ?? "") ||
+    edit.returnDestination !== (guide.returnDestination ?? DEFAULT_RETURN_DESTINATION) ||
+    edit.returnAddress !== (guide.returnAddress ?? "")
+  )) Object.assign(patch, { returnReason: edit.returnReason || null, returnDestination: edit.returnDestination, returnAddress: edit.returnAddress });
   if (edit.company !== guide.company) patch.company = edit.company;
   if (edit.deliveryPoint !== guide.deliveryPoint) patch.deliveryPoint = edit.deliveryPoint;
   if (edit.deliveryAddress !== guide.deliveryAddress) patch.deliveryAddress = edit.deliveryAddress;

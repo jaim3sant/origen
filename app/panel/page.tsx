@@ -13,8 +13,8 @@ import LoadingScreen from "../components/LoadingScreen";
 import DatePicker from "../components/DatePicker";
 import DeliveryProof from "../components/DeliveryProof";
 import AddressField from "../components/AddressField";
-import { GuideTypeBadge, GuideTypePicker } from "../components/GuideType";
-import { DEFAULT_GUIDE_TYPE, GUIDE_TYPES, guideTypeLabels } from "../../lib/guide-types";
+import { GuideTypeBadge, GuideTypePicker, ReturnDetailsFields, ReturnSummary } from "../components/GuideType";
+import { DEFAULT_GUIDE_TYPE, DEFAULT_RETURN_DESTINATION, GUIDE_TYPES, guideTypeLabels } from "../../lib/guide-types";
 import { googleMapsUrl, type DeliveryLocation } from "../../lib/delivery-location";
 import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -40,10 +40,14 @@ type Guia = {
   notes: string;
   serviceType: string | null;
   guideType: string;
+  returnReason: string | null;
+  returnDestination: string | null;
+  returnAddress: string;
   status: string;
 };
 type NuevaGuia = {
   tipoGuia: string;
+  devolucion: { reason: string; destination: string; address: string };
   empresa: string;
   clientePuntual: string;
   punto: string;
@@ -65,6 +69,7 @@ type SyncHealth = {
 const estados: readonly string[] = operationalStatuses;
 const nuevaVacia = (): NuevaGuia => ({
   tipoGuia: DEFAULT_GUIDE_TYPE,
+  devolucion: { reason: "", destination: DEFAULT_RETURN_DESTINATION, address: "" },
   empresa: "",
   clientePuntual: "",
   punto: "",
@@ -371,7 +376,7 @@ export default function Panel() {
     creationInFlight.current = true;
     setGuardando(true);
     try {
-      const body = { company, pedidos: [{ punto: nueva.punto, direccion: nueva.direccion, ubicacion: nueva.ubicacion, cajas: nueva.cajas, fechaHora: `${nueva.fecha}T${nueva.bloque}`, tipoServicio: nueva.tipoServicio, tipoGuia: nueva.tipoGuia, notas: nueva.notas }] };
+      const body = { company, pedidos: [{ punto: nueva.punto, direccion: nueva.direccion, ubicacion: nueva.ubicacion, cajas: nueva.cajas, fechaHora: `${nueva.fecha}T${nueva.bloque}`, tipoServicio: nueva.tipoServicio, tipoGuia: nueva.tipoGuia, motivoDevolucion: nueva.devolucion.reason, destinoDevolucion: nueva.devolucion.destination, direccionDestino: nueva.devolucion.address, notas: nueva.notas }] };
       const payload = JSON.stringify(body);
       if (creationAttempt.current?.payload !== payload) creationAttempt.current = { payload, requestId: crypto.randomUUID() };
       const r = await fetch("/api/guias", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...body, requestId: creationAttempt.current.requestId }) });
@@ -681,6 +686,7 @@ export default function Panel() {
                     <div className="guide-row-destination">
                       <h3 className="guide-destination">{g.deliveryPoint}</h3>
                       {g.deliveryAddress && <small>{g.deliveryAddress}</small>}
+                      <ReturnSummary guide={g} />
                     </div>
                     <div className="guide-row-status" onClick={(e) => e.stopPropagation()}>
                       <select
@@ -963,6 +969,7 @@ export default function Panel() {
               </button>
             </div>
             <GuideTypePicker tone="dark" value={nueva.tipoGuia} onChange={(tipoGuia) => setNueva({ ...nueva, tipoGuia })} />
+            {nueva.tipoGuia === "Devolución" && <ReturnDetailsFields tone="dark" value={nueva.devolucion} onChange={(devolucion) => setNueva({ ...nueva, devolucion })} />}
             <label>
               Empresa / cliente
               <select
@@ -1144,6 +1151,13 @@ export default function Panel() {
                   {GUIDE_TYPES.map((type) => <option key={type}>{type}</option>)}
                 </select>
               </label>
+              {edicion.guideType === "Devolución" && (
+                <ReturnDetailsFields
+                  tone="dark"
+                  value={{ reason: edicion.returnReason, destination: edicion.returnDestination, address: edicion.returnAddress }}
+                  onChange={(v) => setEdicion({ ...edicion, returnReason: v.reason, returnDestination: v.destination, returnAddress: v.address })}
+                />
+              )}
               <label>
                 {guideTypeLabels(edicion.guideType).point}
                 <input

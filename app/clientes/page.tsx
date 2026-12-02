@@ -3,7 +3,7 @@ import { useRefreshOnReturn } from "../components/useRefreshOnReturn";
 import GuideAlerts from "../components/GuideAlerts";
 import LoadingScreen from "../components/LoadingScreen";
 import DeliveryProof from "../components/DeliveryProof";
-import { GuideTypeBadge } from "../components/GuideType";
+import { GuideTypeBadge, ReturnSummary } from "../components/GuideType";
 import { guideTypeLabels } from "../../lib/guide-types";
 import { googleMapsUrl } from "../../lib/delivery-location";
 import { FormEvent, useEffect, useRef, useState } from "react";
@@ -14,6 +14,9 @@ type Guia = {
   trackingToken: string | null;
   deliveryPoint: string;
   guideType?: string;
+  returnReason?: string | null;
+  returnDestination?: string | null;
+  returnAddress?: string | null;
   deliveryAddress: string;
   deliveryPlaceId?: string | null;
   deliveryLat?: number | null;
@@ -306,6 +309,7 @@ export default function Clientes() {
                   ))}
                 <span className="guide-label">{guideTypeLabels(g.guideType).point}</span>
                 <h3 className="guide-destination">{g.deliveryPoint}</h3>
+                <ReturnSummary guide={g} />
                 {g.deliveryAddress && (
                   <small>
                     Dirección: {g.deliveryAddress}{" "}

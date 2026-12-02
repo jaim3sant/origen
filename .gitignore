@@ -64,3 +64,6 @@ yarn-error.log*
 
 # Configuración local de Claude Code
 /.claude/
+
+# Copia local del Apps Script: contiene la clave del webhook. No subir.
+appscripts/

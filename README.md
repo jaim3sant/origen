@@ -74,9 +74,15 @@ Cada guía es **Envío** (de la bodega del cliente al destino), **Retiro** o **D
 (del punto indicado a la bodega del cliente). Se elige al crearla en el portal y en el
 panel, y administración puede corregirla. Es independiente del tipo de servicio.
 
-El tipo se envía al Google Sheet como `tipoGuia` solo con `ORIGEN_SHEETS_GUIDE_TYPE=1`.
-Activarla únicamente cuando la hoja tenga la columna "Tipo guía" y el Apps Script la
-escriba y la devuelva en `verifiedValues`; si no, las guías quedarían sin sincronizar.
+Las devoluciones llevan además un motivo (**Caducados** o **Documental**, por factura mal
+hecha) y un destino: bodega del cliente, **desechar** (solo caducados; el chofer sube fotos
+como constancia) u otra dirección.
+
+El tipo, el motivo y el destino se envían al Google Sheet como `tipoGuia`,
+`motivoDevolucion` y `destinoDevolucion` solo con `ORIGEN_SHEETS_GUIDE_TYPE=1`.
+Activarla únicamente cuando la hoja tenga las columnas "Tipo guia", "Motivo devolucion" y
+"Destino devolucion" y el Apps Script (V11) las escriba y las devuelva en `verifiedValues`;
+si no, las guías quedarían sin sincronizar.
 
 ## Puesta en producción (Turso)
 
