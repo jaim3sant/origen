@@ -4,7 +4,7 @@ import { GUIDE_TYPES, RETURN_DESTINATIONS, RETURN_REASONS, RETURN_REASON_LABELS,
 
 const HINTS: Record<string, string> = {
   "Envío": "Entrega o retiro normal",
-  "Devolución": "Mercadería devuelta: caducados o documental",
+  "Devolución": "Retiro de mercadería rechazada, caducada o dañada",
 };
 
 export function GuideTypePicker({ value, onChange, disabled, tone = "light" }: { value: string; onChange: (value: string) => void; disabled?: boolean; tone?: "light" | "dark" }) {
@@ -29,7 +29,7 @@ export function GuideTypeBadge({ type }: { type: string | null | undefined }) {
 
 export type ReturnFields = { reason: string; destination: string; address: string };
 
-// Motivo y destino de una devolución. Desechar solo se ofrece para caducados.
+// Motivo y destino de una devolución. Desechar solo se ofrece por descarte (Caducados).
 export function ReturnDetailsFields({ value, onChange, disabled, tone = "light" }: { value: ReturnFields; onChange: (value: ReturnFields) => void; disabled?: boolean; tone?: "light" | "dark" }) {
   const name = useId();
   const set = (patch: Partial<ReturnFields>) => {
@@ -49,7 +49,7 @@ export function ReturnDetailsFields({ value, onChange, disabled, tone = "light" 
       <span>¿A dónde va la mercadería?</span>
       <select value={value.destination} onChange={e => set({ destination: e.target.value })}>
         {RETURN_DESTINATIONS.map(destination => <option key={destination} value={destination} disabled={destination === "Desechar" && value.reason !== "Caducados"}>
-          {destination === "Desechar" ? "Desechar (solo caducados)" : destination}
+          {destination === "Desechar" ? "Desechar (solo por descarte)" : destination}
         </option>)}
       </select>
     </label>

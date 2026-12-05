@@ -1008,6 +1008,7 @@ export default function Panel() {
                 <input
                   required
                   value={nueva.punto}
+                  placeholder={guideTypeLabels(nueva.tipoGuia).pointPlaceholder}
                   onChange={(e) =>
                     setNueva({ ...nueva, punto: e.target.value })
                   }

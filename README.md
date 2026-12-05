@@ -75,9 +75,10 @@ las mismas opciones, así que no se distingue) o **Devolución** (del punto indi
 bodega del cliente). Se elige al crearla en el portal y en el panel, y administración puede
 corregirla. Es independiente del tipo de servicio.
 
-Las devoluciones llevan además un motivo (**Caducados** o **Documental**, por factura mal
-hecha) y un destino: bodega del cliente, **desechar** (solo caducados; el chofer sube fotos
-como constancia) u otra dirección.
+Las devoluciones llevan además un motivo, **Por descarte** o **Devolución comercial**
+(internamente y en el Sheet: `Caducados` y `Documental`, los valores que usa la fórmula de
+tarifa), y un destino: bodega del cliente, **desechar** (solo por descarte; el chofer sube
+fotos como constancia) u otra dirección.
 
 El tipo, el motivo y el destino se envían al Google Sheet como `tipoGuia`,
 `motivoDevolucion` y `destinoDevolucion` solo con `ORIGEN_SHEETS_GUIDE_TYPE=1`.

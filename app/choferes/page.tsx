@@ -324,7 +324,7 @@ export default function Choferes() {
         <form className="proof-dialog" role="dialog" aria-modal="true" aria-labelledby="proof-title" onSubmit={confirmarEntrega}>
           <span className="eyebrow">{isDiscardReturn(proofGuide) ? "COMPROBANTE DE DESECHO" : "COMPROBANTE DE ENTREGA"}</span>
           <h2 id="proof-title">{isDiscardReturn(proofGuide) ? "Fotografías del desecho" : "Fotografías del producto entregado"}</h2>
-          {isDiscardReturn(proofGuide) && <p>Toma fotos de la mercadería caducada al momento de desecharla. Son la constancia del desecho.</p>}
+          {isDiscardReturn(proofGuide) && <p>Toma fotos de la mercadería al momento de desecharla. Son la constancia del desecho.</p>}
           <p>{proofGuide.guideCode} · {proofGuide.deliveryPoint}</p>
           {photos.length < MAX_DELIVERY_PHOTOS && <>
             <label>{photos.length ? "Tomar otra foto" : "Tomar foto (obligatoria)"}
