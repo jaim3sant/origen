@@ -70,9 +70,10 @@ build. Sin la clave, el campo de dirección funciona como texto normal.
 
 ## Tipos de guía
 
-Cada guía es **Envío** (de la bodega del cliente al destino), **Retiro** o **Devolución**
-(del punto indicado a la bodega del cliente). Se elige al crearla en el portal y en el
-panel, y administración puede corregirla. Es independiente del tipo de servicio.
+Cada guía es **Envío** (se muestra como "Envío/Retiro": un retiro tiene el mismo precio y
+las mismas opciones, así que no se distingue) o **Devolución** (del punto indicado a la
+bodega del cliente). Se elige al crearla en el portal y en el panel, y administración puede
+corregirla. Es independiente del tipo de servicio.
 
 Las devoluciones llevan además un motivo (**Caducados** o **Documental**, por factura mal
 hecha) y un destino: bodega del cliente, **desechar** (solo caducados; el chofer sube fotos

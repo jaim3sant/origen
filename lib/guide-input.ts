@@ -1,5 +1,5 @@
 import { parseDeliveryLocation, type DeliveryLocation } from "./delivery-location.ts";
-import { DEFAULT_GUIDE_TYPE, isGuideType, normalizeReturnDetails } from "./guide-types.ts";
+import { DEFAULT_GUIDE_TYPE, isGuideType, normalizeGuideType, normalizeReturnDetails } from "./guide-types.ts";
 
 export const SERVICE_TYPES = ["Supermercado", "Minorista", "Entrega especial"] as const;
 export type CreationSource = "Cliente" | "Administración Origen";
@@ -16,9 +16,10 @@ export function validateGuideInput(input: GuideInput) {
     throw new Error("Revisa los datos de cada pedido, incluida la dirección de entrega");
   }
   if (input.tipoServicio && !SERVICE_TYPES.includes(input.tipoServicio as typeof SERVICE_TYPES[number])) throw new Error("Tipo de servicio inválido");
-  if (input.tipoGuia !== undefined && !isGuideType(input.tipoGuia)) throw new Error("Tipo de guía inválido");
+  const tipoGuia = normalizeGuideType(input.tipoGuia);
+  if (tipoGuia !== undefined && !isGuideType(tipoGuia)) throw new Error("Tipo de guía inválido");
   const location = parseDeliveryLocation(input.ubicacion);
-  const guideType = input.tipoGuia ?? DEFAULT_GUIDE_TYPE;
+  const guideType = tipoGuia ?? DEFAULT_GUIDE_TYPE;
   const returns = normalizeReturnDetails(guideType, { reason: input.motivoDevolucion, destination: input.destinoDevolucion, address: input.direccionDestino });
   return { boxes, point: input.punto.trim(), address: input.direccion.trim(), location, scheduledAt: input.fechaHora!, notes: input.notas?.trim() ?? "", serviceType: input.tipoServicio || undefined, guideType, ...returns };
 }

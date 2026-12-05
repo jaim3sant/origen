@@ -37,7 +37,7 @@ const patch=body=>worker.fetch(new Request('http://localhost/api/guias',{method:
 test('guides default to Envío and keep the type chosen by client or administration',async()=>{
  assert.equal((await create({})).status,201);assert.equal(last().guide_type,'Envío');
  assert.equal((await create({tipoGuia:'Devolución',punto:'Supermaxi Norte',motivoDevolucion:'Caducados'})).status,201);assert.equal(last().guide_type,'Devolución');
- assert.equal((await create({tipoGuia:'Retiro',punto:'Proveedor'},adminCookie('test-admin'),'Cliente puntual')).status,201);assert.equal(last().guide_type,'Retiro');
+ assert.equal((await create({tipoGuia:'Envío',punto:'Proveedor'},adminCookie('test-admin'),'Cliente puntual')).status,201);assert.equal(last().guide_type,'Envío');
 });
 test('an unknown guide type is rejected without creating a guide',async()=>{
  const before=sqlite.prepare('SELECT COUNT(*) AS n FROM delivery_requests').get().n;
@@ -58,8 +58,8 @@ test('the guide type reaches Google Sheets only once the Apps Script is enabled 
 test('administration can correct the guide type and invalid values are refused',async()=>{
  const {id}=last();
  assert.equal((await patch({id,guideType:'Otro'})).status,400);
- const r=await patch({id,guideType:'Retiro'});assert.equal(r.status,200,await r.clone().text());
- assert.equal(last().guide_type,'Retiro');assert.equal((await r.json()).guia.guideType,'Retiro');
+ const r=await patch({id,guideType:'Devolución',returnReason:'Caducados'});assert.equal(r.status,200,await r.clone().text());
+ assert.equal(last().guide_type,'Devolución');assert.equal((await r.json()).guia.guideType,'Devolución');
 });
 const returnRow=()=>sqlite.prepare('SELECT guide_type,return_reason,return_destination,return_address,sheet_sync_operations FROM delivery_requests ORDER BY id DESC LIMIT 1').get();
 test('a return records its reason and destination, defaulting to the client warehouse',async()=>{
@@ -107,4 +107,10 @@ test('administration can turn a delivery into a return, validated as a whole, an
   assert.deepEqual([returnRow().return_reason,returnRow().return_destination,returnRow().return_address],[null,null,'']);
   assert.deepEqual(JSON.parse(returnRow().sheet_sync_operations).at(-1).changes,{tipoGuia:'Envío',motivoDevolucion:'',destinoDevolucion:''});
  }finally{delete env.ORIGEN_SHEETS_GUIDE_TYPE}
+});
+test('Retiro is no longer a type of its own: an old page sending it creates a normal Envío guide',async()=>{
+ assert.equal((await create({tipoGuia:'Retiro',punto:'Retiro en proveedor'})).status,201);
+ assert.equal(last().guide_type,'Envío');
+ const {id}=last();
+ assert.equal((await patch({id,guideType:'Retiro'})).status,200);assert.equal(last().guide_type,'Envío');
 });

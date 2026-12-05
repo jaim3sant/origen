@@ -1,11 +1,10 @@
 "use client";
 import { useId } from "react";
-import { GUIDE_TYPES, RETURN_DESTINATIONS, RETURN_REASONS, RETURN_REASON_LABELS, isInboundGuide, returnSummary } from "../../lib/guide-types";
+import { GUIDE_TYPES, RETURN_DESTINATIONS, RETURN_REASONS, RETURN_REASON_LABELS, guideTypeLabel, isInboundGuide, returnSummary } from "../../lib/guide-types";
 
 const HINTS: Record<string, string> = {
-  "Envío": "De la bodega del cliente al destino",
-  "Retiro": "Del punto a la bodega del cliente",
-  "Devolución": "Mercadería devuelta a la bodega",
+  "Envío": "Entrega o retiro normal",
+  "Devolución": "Mercadería devuelta: caducados o documental",
 };
 
 export function GuideTypePicker({ value, onChange, disabled, tone = "light" }: { value: string; onChange: (value: string) => void; disabled?: boolean; tone?: "light" | "dark" }) {
@@ -15,7 +14,7 @@ export function GuideTypePicker({ value, onChange, disabled, tone = "light" }: {
     <div>
       {GUIDE_TYPES.map(type => <label key={type} className={value === type ? "selected" : undefined}>
         <input type="radio" name={name} value={type} checked={value === type} onChange={() => onChange(type)} />
-        <strong>{type}</strong>
+        <strong>{guideTypeLabel(type)}</strong>
         <small>{HINTS[type]}</small>
       </label>)}
     </div>

@@ -10,7 +10,7 @@ import {
 } from "../../../lib/delivery-statuses";
 import { queueSheetOperation, type SheetSyncOutcome } from "../../../lib/sheet-sync-state";
 import { SERVICE_TYPES } from "../../../lib/guide-input";
-import { isGuideType, normalizeReturnDetails } from "../../../lib/guide-types";
+import { isGuideType, normalizeGuideType, normalizeReturnDetails } from "../../../lib/guide-types";
 import { parseDeliveryLocation, type DeliveryLocation } from "../../../lib/delivery-location";
 import {
   createSheetOperationV1,
@@ -129,6 +129,7 @@ export async function PATCH(request: Request) {
       returnDestination?: string | null;
       returnAddress?: string;
     };
+    if (body.guideType !== undefined) body.guideType = normalizeGuideType(body.guideType);
     const editableFields = [
       "status",
       "company",

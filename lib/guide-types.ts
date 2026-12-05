@@ -1,18 +1,30 @@
-// Tipo de guía: en qué sentido viaja la mercadería. Es independiente del tipo de
-// servicio (Supermercado, Minorista…) y el Google Sheet lo usa para el tarifario.
-// - Envío: se retira en la bodega del cliente y se entrega en el punto indicado.
-// - Retiro y Devolución: se retira en el punto indicado y se lleva a la bodega del cliente.
-export const GUIDE_TYPES = ["Envío", "Retiro", "Devolución"] as const;
+// Tipo de guía. Es independiente del tipo de servicio (Supermercado, Minorista…) y el
+// Google Sheet lo usa para el tarifario.
+// - Envío: la guía normal. Se muestra como "Envío/Retiro": un retiro tiene el mismo
+//   precio y las mismas opciones que un envío, así que internamente no se distingue.
+// - Devolución: mercadería que vuelve, con su motivo y su destino.
+export const GUIDE_TYPES = ["Envío", "Devolución"] as const;
 export type GuideType = (typeof GUIDE_TYPES)[number];
 export const DEFAULT_GUIDE_TYPE: GuideType = "Envío";
+export const GUIDE_TYPE_LABELS: Record<GuideType, string> = { "Envío": "Envío/Retiro", "Devolución": "Devolución" };
+
+export function guideTypeLabel(type: string | null | undefined) {
+  return GUIDE_TYPE_LABELS[(type || DEFAULT_GUIDE_TYPE) as GuideType] ?? type ?? "";
+}
 
 export function isGuideType(value: unknown): value is GuideType {
   return typeof value === "string" && (GUIDE_TYPES as readonly string[]).includes(value);
 }
 
+// "Retiro" fue un tipo propio por poco tiempo; una página abierta antes del cambio aún
+// podría enviarlo. Es una guía normal, así que se guarda como Envío.
+export function normalizeGuideType<T>(value: T): T | GuideType {
+  return value === "Retiro" ? DEFAULT_GUIDE_TYPE : value;
+}
+
 // Guías que van del punto indicado hacia la bodega del cliente.
 export function isInboundGuide(type: string | null | undefined) {
-  return type === "Retiro" || type === "Devolución";
+  return type === "Devolución";
 }
 
 export function guideTypeLabels(type: string | null | undefined) {

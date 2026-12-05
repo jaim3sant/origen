@@ -14,7 +14,7 @@ import DatePicker from "../components/DatePicker";
 import DeliveryProof from "../components/DeliveryProof";
 import AddressField from "../components/AddressField";
 import { GuideTypeBadge, GuideTypePicker, ReturnDetailsFields, ReturnSummary } from "../components/GuideType";
-import { DEFAULT_GUIDE_TYPE, DEFAULT_RETURN_DESTINATION, GUIDE_TYPES, guideTypeLabels } from "../../lib/guide-types";
+import { DEFAULT_GUIDE_TYPE, DEFAULT_RETURN_DESTINATION, GUIDE_TYPES, guideTypeLabel, guideTypeLabels } from "../../lib/guide-types";
 import { googleMapsUrl, type DeliveryLocation } from "../../lib/delivery-location";
 import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -1148,7 +1148,7 @@ export default function Panel() {
                   value={edicion.guideType}
                   onChange={(e) => setEdicion({ ...edicion, guideType: e.target.value })}
                 >
-                  {GUIDE_TYPES.map((type) => <option key={type}>{type}</option>)}
+                  {GUIDE_TYPES.map((type) => <option key={type} value={type}>{guideTypeLabel(type)}</option>)}
                 </select>
               </label>
               {edicion.guideType === "Devolución" && (
