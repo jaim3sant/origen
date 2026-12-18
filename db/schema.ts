@@ -43,6 +43,8 @@ export const companies = sqliteTable("companies", {
   id: integer("id").primaryKey({ autoIncrement: true }),
   name: text("name").notNull().unique(),
   createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull().$defaultFn(() => new Date()),
+  // Correos (separados por coma) que reciben los avisos de confirmación y de falta de disponibilidad.
+  notificationEmail: text("notification_email").notNull().default(""),
 });
 
 export const driverAccounts = sqliteTable("driver_accounts", {
@@ -153,4 +155,16 @@ export const loginAttempts = sqliteTable("login_attempts", {
   failures: integer("failures").notNull().default(0),
   windowStart: integer("window_start", { mode: "timestamp_ms" }).notNull(),
   lockedUntil: integer("locked_until", { mode: "timestamp_ms" }),
+});
+
+// Un registro por correo automático (clave única: no se envía dos veces el mismo aviso).
+export const emailLog = sqliteTable("email_log", {
+  key: text("key").primaryKey(),
+  kind: text("kind").notNull(),
+  guideId: integer("guide_id"),
+  recipients: text("recipients").notNull().default(""),
+  status: text("status").notNull(),
+  error: text("error"),
+  createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
+  sentAt: integer("sent_at", { mode: "timestamp_ms" }),
 });

@@ -86,6 +86,34 @@ Activarla únicamente cuando la hoja tenga las columnas "Tipo guia", "Motivo dev
 "Destino devolucion" y el Apps Script (V11) las escriba y las devuelva en `verifiedValues`;
 si no, las guías quedarían sin sincronizar.
 
+## Correos automáticos
+
+| Correo | Quién lo recibe | Cuándo | Desde |
+| --- | --- | --- | --- |
+| Nueva guía | `NOTIFICATION_EMAILS` del Apps Script (Jaime, comercial y jefe de operaciones) | Al crearse una guía | Apps Script (`MailApp`) |
+| Guía confirmada | Correo de avisos de la empresa | Cuando la guía pasa a **Confirmada** (botón "Confirmar guía" del chofer o cambio de estado en el panel) | App (SMTP2Go) |
+| Guía sin disponibilidad | Correo de avisos de la empresa | Cuando administración marca **Sin disponibilidad** (texto aprobado por el cliente) | App (SMTP2Go) |
+| Agenda de mañana | `ORIGEN_AGENDA_EMAILS` (socios) | Todos los días a las 21:00 de Ecuador (`vercel.json`) | App (SMTP2Go) |
+
+- El **correo de avisos** es por empresa: se edita en Panel → Clientes y lo comparten todos
+  sus usuarios. Admite varios correos separados por coma. Al aprobar un registro se usa
+  el correo de contacto si la empresa aún no tiene uno. Sin correo, no se avisa al cliente.
+- **Sin disponibilidad** es un estado propio (no *Cancelada*): el botón aparece en guías
+  Solicitadas o Confirmadas, pide confirmación (porque avisa al cliente) y no lleva motivo. El
+  cliente ve el estado en su historial y recibe el correo con el texto aprobado. La guía deja de
+  contar en rutas, alertas y cajas activas.
+- Cada correo se envía **una sola vez** (`email_log`): volver a confirmar una guía no lo
+  repite, y la agenda de un día no sale dos veces. Si SMTP2Go falla o rechaza un destinatario, queda como `failed` y el siguiente intento lo reenvía.
+- **Configuración:** se usa la API HTTP de [SMTP2Go](https://www.smtp2go.com) (la cuenta que
+  ya tiene Origen), no SMTP. En SMTP2Go: *Sending → Verified Senders* con el dominio
+  `origenlogistics.com` verificado (o al menos el remitente de `ORIGEN_EMAIL_FROM`), y
+  *Sending → API Keys* → crear una clave con permiso de **Emails → /email/send**. Definir en
+  Vercel `ORIGEN_SMTP2GO_API_KEY`, `ORIGEN_EMAIL_FROM`, `ORIGEN_EMAIL_REPLY_TO`,
+  `ORIGEN_AGENDA_EMAILS` y `CRON_SECRET`. Sin la clave la app funciona igual, pero no envía estos correos.
+- **Probar la agenda a mano:**
+  `curl -H "Authorization: Bearer $CRON_SECRET" "https://<dominio>/api/cron/agenda?fecha=AAAA-MM-DD"`.
+  En el plan Hobby de Vercel el cron puede ejecutarse en cualquier momento de esa hora (21:00–21:59).
+
 ## Puesta en producción (Turso)
 
 Los datos de producción van en `.env.production.local` (ignorado por git), nunca en

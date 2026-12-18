@@ -13,6 +13,7 @@ import {
 
 import { agendaRange } from "../../../lib/guide-list-query";
 import { ProofError, readDeliveryForm, saveDeliveryWithProof } from "../../../lib/delivery-proof";
+import { notifyClientStatusChange } from "../../../lib/guide-emails";
 
 export async function GET(request: Request) {
   if (!(await isAdmin(request)) && !(await isDriver(request)))
@@ -161,6 +162,8 @@ export async function PATCH(request: Request) {
         }
       } catch { sheetSync = "pending"; }
     }
+    // "Confirmar guía" del chofer avisa al cliente por correo (una sola vez por guía).
+    notifyClientStatusChange(guide, current.status, new URL(request.url).origin);
     return Response.json({
       ok: true,
       sheetSync,

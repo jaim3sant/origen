@@ -23,7 +23,7 @@ export function defaultProfile(id:number):DriverProfile{return {id,vehicle:'',ma
 export function currentReservations(existing:PlannedRoute[],guides:RoutingGuide[]):PlannedRoute[]{
  const byId=new Map(guides.map(g=>[g.id,g]));
  return existing.flatMap(route=>route.stops.flatMap(stop=>{
-  const g=byId.get(stop.id);if(!g||['Cancelada','Rechazada','Eliminada'].includes(g.status))return [];
+  const g=byId.get(stop.id);if(!g||['Cancelada','Rechazada','Eliminada','Sin disponibilidad'].includes(g.status))return [];
   return [{...route,date:g.scheduled_at.slice(0,10),stops:[{id:g.id,version:g.updated_at,scheduledAt:g.scheduled_at,boxes:g.boxes}]}];
  }));
 }

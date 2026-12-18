@@ -1,11 +1,11 @@
 "use client";
 import { companyColorPalette, companyColorKey, defaultCompanyColor } from "../../lib/company-colors";
 import { FormEvent, useEffect, useRef, useState } from "react";
-type Client = { company: string; username: string; status: string; version: string; color: string };
+type Client = { company: string; username: string; status: string; version: string; color: string; notificationEmail?: string };
 export default function AdminClients({ onCreated }: { onCreated: () => void }) {
   const [clients, setClients] = useState<Client[]>([]), [editing, setEditing] = useState<Client | null>(null);
   const [company, setCompany] = useState(""), [username, setUsername] = useState(""), [password, setPassword] = useState("");
-  const [color, setColor] = useState("");
+  const [color, setColor] = useState(""), [notificationEmail, setNotificationEmail] = useState("");
   const [status, setStatus] = useState("active"), [filter, setFilter] = useState("all");
   const [showPassword, setShowPassword] = useState(false), [saving, setSaving] = useState(false), [loading, setLoading] = useState(true);
   const [error, setError] = useState(""), [success, setSuccess] = useState("");
@@ -21,23 +21,23 @@ export default function AdminClients({ onCreated }: { onCreated: () => void }) {
     finally { setLoading(false); }
   }
   useEffect(() => { load(); }, []);
-  function clearForm() { setEditing(null); setCompany(""); setUsername(""); setPassword(""); setShowPassword(false); setStatus("active"); setColor(""); }
+  function clearForm() { setEditing(null); setCompany(""); setUsername(""); setPassword(""); setShowPassword(false); setStatus("active"); setColor(""); setNotificationEmail(""); }
   function edit(c: Client) {
-    setEditing(c); setColor(c.color); setCompany(c.company); setUsername(c.username); setStatus(c.status); setPassword(""); setShowPassword(false); setError(""); setSuccess("");
+    setEditing(c); setColor(c.color); setNotificationEmail(c.notificationEmail ?? ""); setCompany(c.company); setUsername(c.username); setStatus(c.status); setPassword(""); setShowPassword(false); setError(""); setSuccess("");
     form.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   }
   async function mutate(method: string, body: object, original?: string) {
     const r = await fetch("/api/admin/clientes", { method, headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
     const data = await r.json();
     if (!r.ok) throw new Error(data.error || "No se pudo guardar el cambio.");
-    setClients(rows => [...rows.filter(c => c.username !== original), ...(data.cliente ? [data.cliente] : [])].map(c => data.cliente && companyColorKey(c.company) === companyColorKey(data.cliente.company) ? { ...c, color: data.cliente.color } : c).sort((a,b) => a.company.localeCompare(b.company,"es") || a.username.localeCompare(b.username,"es")));
+    setClients(rows => [...rows.filter(c => c.username !== original), ...(data.cliente ? [data.cliente] : [])].map(c => data.cliente && companyColorKey(c.company) === companyColorKey(data.cliente.company) ? { ...c, color: data.cliente.color, notificationEmail: data.cliente.notificationEmail ?? c.notificationEmail } : c).sort((a,b) => a.company.localeCompare(b.company,"es") || a.username.localeCompare(b.username,"es")));
     onCreated(); return data;
   }
   async function save(e: FormEvent) {
     e.preventDefault(); if (inFlight.current) return;
     inFlight.current = true; setSaving(true); setError(""); setSuccess("");
     try {
-      const data = await mutate(editing ? "PATCH" : "POST", { company, username, password, ...(color && (!editing || color !== editing.color) ? { color } : {}), ...(editing ? { status, originalUsername: editing.username, version: editing.version } : {}) }, editing?.username);
+      const data = await mutate(editing ? "PATCH" : "POST", { company, username, password, notificationEmail, ...(color && (!editing || color !== editing.color) ? { color } : {}), ...(editing ? { status, originalUsername: editing.username, version: editing.version } : {}) }, editing?.username);
       setSuccess(editing ? `Usuario ${data.cliente.username} actualizado. Cambios guardados correctamente.` : `Cliente ${data.cliente.company} creado. Ya puede ingresar con el usuario ${data.cliente.username} y la contraseña que definiste.`);
       clearForm();
     } catch (e) { setError(e instanceof Error ? e.message : "No se pudo guardar el cambio."); }
@@ -72,6 +72,7 @@ export default function AdminClients({ onCreated }: { onCreated: () => void }) {
         <div className="company-color-preview" style={{ borderLeftColor: previewColor }}><span>Vista previa</span><strong>{company || "Nombre de la empresa"}</strong></div>
         <small>Se comparte con todos los usuarios de esta empresa y se muestra en Guías y Agenda.</small>
       </fieldset>
+      <label>Correo para avisos<input type="text" inputMode="email" autoCapitalize="none" autoComplete="off" spellCheck={false} maxLength={600} value={notificationEmail} onChange={e => setNotificationEmail(e.target.value)} placeholder="logistica@empresa.com" /><small>Recibe la confirmación de cada guía y el aviso si no hay disponibilidad. Para varios, sepáralos con coma. Se comparte con todos los usuarios de esta empresa.</small></label>
       <label>Usuario<input required minLength={3} maxLength={editing ? 120 : 80} pattern={editing && username.trim().toLowerCase() === editing.username.toLowerCase() ? undefined : "[a-zA-Z0-9._@\\-]{3,80}"} autoCapitalize="none" autoComplete="off" spellCheck={false} value={username} onChange={e => setUsername(e.target.value)} placeholder="Ej. cliente.nuevo" /><small>Sin espacios. Puede ser un nombre de usuario o correo.</small></label>
       <label>{editing ? "Nueva contraseña (opcional)" : "Contraseña"}<input required={!editing} type={showPassword ? "text" : "password"} minLength={8} maxLength={128} autoComplete="new-password" value={password} onChange={e => setPassword(e.target.value)} /><small>{editing ? "Déjala vacía para mantener la actual. La nueva debe tener al menos 8 caracteres." : "Mínimo 8 caracteres. Compártela directamente con el cliente."}</small></label>
       <label className="client-password-toggle"><input type="checkbox" checked={showPassword} onChange={e => setShowPassword(e.target.checked)} />Mostrar contraseña</label>
@@ -85,7 +86,7 @@ export default function AdminClients({ onCreated }: { onCreated: () => void }) {
       <div className="client-list-heading"><div><span className="eyebrow">ACCESOS AL PORTAL</span><h2>Clientes registrados</h2></div><button type="button" className="panel-link" disabled={loading || saving} onClick={() => { clearForm(); setError(""); load(); }}>Actualizar</button></div>
       <p>Inactiva un acceso para suspenderlo temporalmente o elimínalo si ya no se usará. Las guías se conservan.</p>
       <div className="client-status-filters" aria-label="Filtrar usuarios por estado">{[["all","Todos"],["active","Activos"],["inactive","Inactivos"]].map(([value,label]) => <button type="button" key={value} className={filter === value ? "selected" : ""} onClick={() => setFilter(value)}>{label} <b>{clients.filter(c => value === "all" || c.status === value).length}</b></button>)}</div>
-      {loading ? <p role="status">Cargando clientes…</p> : visible.length ? <div className="client-table-wrap"><table><thead><tr><th>Empresa / usuario</th><th>Estado</th><th>Acciones</th></tr></thead><tbody>{visible.map(c => <tr key={c.username}><td><strong className="company-with-color"><i aria-hidden="true" style={{ backgroundColor: c.color }} />{c.company}</strong><small className="client-username">{c.username}</small></td><td><span className={`client-status ${c.status}`}>{c.status === "active" ? "Activo" : "Inactivo"}</span></td><td><div className="client-row-actions"><button type="button" disabled={saving} onClick={() => edit(c)} aria-label={`Editar ${c.username}`}>Editar</button><button type="button" disabled={saving} onClick={() => action(c)} aria-label={`${c.status === "active" ? "Inactivar" : "Activar"} ${c.username}`}>{c.status === "active" ? "Inactivar" : "Activar"}</button><button type="button" disabled={saving} className="client-delete" onClick={() => action(c,true)} aria-label={`Eliminar ${c.username}`}>Eliminar</button></div></td></tr>)}</tbody></table></div> : <p>No hay usuarios en este estado.</p>}
+      {loading ? <p role="status">Cargando clientes…</p> : visible.length ? <div className="client-table-wrap"><table><thead><tr><th>Empresa / usuario</th><th>Estado</th><th>Acciones</th></tr></thead><tbody>{visible.map(c => <tr key={c.username}><td><strong className="company-with-color"><i aria-hidden="true" style={{ backgroundColor: c.color }} />{c.company}</strong><small className="client-username">{c.username}</small><small className="client-username">{c.notificationEmail ? `Avisos: ${c.notificationEmail}` : "Sin correo de avisos"}</small></td><td><span className={`client-status ${c.status}`}>{c.status === "active" ? "Activo" : "Inactivo"}</span></td><td><div className="client-row-actions"><button type="button" disabled={saving} onClick={() => edit(c)} aria-label={`Editar ${c.username}`}>Editar</button><button type="button" disabled={saving} onClick={() => action(c)} aria-label={`${c.status === "active" ? "Inactivar" : "Activar"} ${c.username}`}>{c.status === "active" ? "Inactivar" : "Activar"}</button><button type="button" disabled={saving} className="client-delete" onClick={() => action(c,true)} aria-label={`Eliminar ${c.username}`}>Eliminar</button></div></td></tr>)}</tbody></table></div> : <p>No hay usuarios en este estado.</p>}
     </section>
   </section>;
 }

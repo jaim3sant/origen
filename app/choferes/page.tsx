@@ -173,7 +173,7 @@ export default function Choferes() {
       .then((r) => (r.ok ? r.json() : null))
       .then((d: { guias?: Guia[] } | null) => {
         if (!d) return;
-        const futuras = (d.guias ?? []).filter((g) => g.status !== "Cancelada").map((g) => g.scheduledAt.slice(0, 10)).sort();
+        const futuras = (d.guias ?? []).filter((g) => !["Cancelada", "Sin disponibilidad"].includes(g.status)).map((g) => g.scheduledAt.slice(0, 10)).sort();
         const siguiente = futuras[0] ?? null;
         setProxima({ base: fecha, fecha: siguiente, total: futuras.filter((f) => f === siguiente).length });
       })

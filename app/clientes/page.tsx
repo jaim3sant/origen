@@ -33,6 +33,7 @@ const noCancelables = [
   "Entrega parcial",
   "No entregada",
   "No receptada",
+  "Sin disponibilidad",
   "Rechazada",
   "Cancelada",
   "Cancelación solicitada",

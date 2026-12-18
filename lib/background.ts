@@ -15,7 +15,7 @@ export function runAfterResponse(task: () => Promise<unknown>) {
 }
 
 // Account management is isolated from operational writes and Sheets retries.
-const ACCESS_ONLY = ["/api/admin/rutas", "/api/choferes/rutas", "/api/registro", "/api/admin/registros", "/api/admin/clientes", "/api/admin/choferes", "/api/admin/administradores", "/api/clientes/session", "/api/empresas", "/api/admin/session", "/api/choferes/session"];
+const ACCESS_ONLY = ["/api/admin/rutas", "/api/choferes/rutas", "/api/registro", "/api/admin/registros", "/api/admin/clientes", "/api/admin/choferes", "/api/admin/administradores", "/api/clientes/session", "/api/empresas", "/api/admin/session", "/api/choferes/session", "/api/cron/agenda"];
 const READ_ONLY_GUIDE_LISTS = ["/api/guias", "/api/agenda", "/api/guias/alerts", "/api/clientes/guias", "/api/comprobante"];
 
 export function shouldRecoverSheets(pathname: string, method: string) {

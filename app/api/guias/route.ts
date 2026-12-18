@@ -7,6 +7,7 @@ import { createGuides, GuideInput } from "../../../lib/create-guides";
 import {
   normalizeDeliveryStatus,
   operationalStatuses,
+  unavailableFromStatuses,
 } from "../../../lib/delivery-statuses";
 import { queueSheetOperation, type SheetSyncOutcome } from "../../../lib/sheet-sync-state";
 import { SERVICE_TYPES } from "../../../lib/guide-input";
@@ -19,6 +20,7 @@ import {
 } from "../../../lib/google-sheets-sync";
 import { guideListQuery, nextGuideDate } from "../../../lib/guide-list-query";
 import { syncCreatedGuides } from "../../../lib/background";
+import { notifyClientStatusChange, UNAVAILABLE_STATUS } from "../../../lib/guide-emails";
 const statuses: readonly string[] = operationalStatuses;
 export async function GET(request: Request) {
   if (!(await isAdmin(request)))
@@ -41,7 +43,7 @@ export async function GET(request: Request) {
       const normalized = normalizeDeliveryStatus(group.status);
       counts[normalized] = (counts[normalized] ?? 0) + Number(group.count);
       allCount += Number(group.count);
-      if (!["Cancelada", "Cancelación solicitada", "Eliminada"].includes(normalized)) activeBoxes += Number(group.boxes);
+      if (!["Cancelada", "Cancelación solicitada", "Eliminada", "Sin disponibilidad"].includes(normalized)) activeBoxes += Number(group.boxes);
     }
     const total = status === "Todos" ? allCount : (counts[status] ?? 0);
     const totalPages = Math.max(1, Math.ceil(total/pageSize));
@@ -208,6 +210,17 @@ export async function PATCH(request: Request) {
         },
         { status: 409 },
       );
+    const markingUnavailable =
+      body.status === UNAVAILABLE_STATUS &&
+      normalizeDeliveryStatus(current.status) !== UNAVAILABLE_STATUS;
+    if (
+      markingUnavailable &&
+      !(unavailableFromStatuses as readonly string[]).includes(normalizeDeliveryStatus(current.status))
+    )
+      return Response.json(
+        { error: "Solo una guía Solicitada o Confirmada puede marcarse sin disponibilidad." },
+        { status: 409 },
+      );
     const now = new Date();
     const nextStatus = body.status ?? current.status;
     const explicitDeliveredAt =
@@ -288,7 +301,7 @@ export async function PATCH(request: Request) {
         guide.boxesDelivered !== current.boxesDelivered
       )
         sheetChanges.cajasEntregadas = guide.boxesDelivered;
-      if (body.notes !== undefined && guide.notes !== current.notes)
+      if (guide.notes !== current.notes)
         sheetChanges.notas = guide.notes;
       if (
         body.serviceType !== undefined &&
@@ -339,6 +352,8 @@ export async function PATCH(request: Request) {
         });
       }
     }
+    if (guide && body.status !== undefined)
+      notifyClientStatusChange(guide, current.status, new URL(request.url).origin);
     return Response.json({
       ok: true,
       sheetSync,

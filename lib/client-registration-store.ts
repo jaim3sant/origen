@@ -1,7 +1,8 @@
 import { getRawDb } from "../db";
 import { creationHash } from "./creation-dedup";
 import { validateRegistration, type RegistrationData } from "./registration-fields";
-import { ClientAccountError, createClientAccount } from "./client-accounts";
+import { ClientAccountError, companyNotificationEmail, createClientAccount } from "./client-accounts";
+import { parseEmailList } from "./email";
 export type RegistrationRow = { id: number; ruc: string; company: string; data: string; status: string; review_note: string; approved_username: string | null; created_at: number; reviewed_at: number | null };
 export async function submitRegistration(body: { data?: unknown; requestId?: unknown; website?: unknown }, originHash: string | null) {
  if (body.website) throw new ClientAccountError("No se pudo enviar el registro.",400);
@@ -37,7 +38,11 @@ export async function reviewRegistration(body: {id?:unknown;action?:unknown;note
   if(!updated)throw new ClientAccountError("Esta solicitud ya fue revisada.",409);
   return {status:"rejected"};
  }
- const account=await createClientAccount({company:row.company,username:body.username,password:body.password,...(body.color!==undefined?{color:body.color}:{})},row.id, typeof body.note==="string"?body.note:"");
+ // El correo de contacto del registro pasa a ser el de avisos si la empresa aún no tiene uno.
+ let contactEmail="";
+ try{contactEmail=parseEmailList(String(JSON.parse(row.data).contactEmail??""),5).join(", ");}catch{contactEmail="";}
+ const useContactEmail=contactEmail!=="" && !(await companyNotificationEmail(row.company));
+ const account=await createClientAccount({company:row.company,username:body.username,password:body.password,...(body.color!==undefined?{color:body.color}:{}),...(useContactEmail?{notificationEmail:contactEmail}:{})},row.id, typeof body.note==="string"?body.note:"");
 
  return {status:"approved",cliente:account};
 }

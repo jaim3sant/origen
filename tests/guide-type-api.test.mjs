@@ -14,7 +14,7 @@ sqlite.exec(`CREATE TABLE delivery_requests (
  created_at INTEGER, updated_at INTEGER, sheet_sync_pending INTEGER DEFAULT 0, sheet_sync_attempts INTEGER DEFAULT 0,
  sheet_last_attempt_at INTEGER, sheet_sync_operations TEXT DEFAULT '[]', sheet_sync_observability TEXT DEFAULT '[]',
  sheet_sync_lock_token TEXT, sheet_sync_lock_until INTEGER);
- CREATE TABLE companies(id INTEGER PRIMARY KEY, name TEXT UNIQUE, created_at INTEGER);
+ CREATE TABLE companies(id INTEGER PRIMARY KEY, name TEXT UNIQUE, created_at INTEGER, notification_email TEXT NOT NULL DEFAULT '');
  CREATE TABLE guide_creation_receipts(creation_key TEXT PRIMARY KEY, guide_id INTEGER);
  CREATE TABLE guide_deletion_audit(guide_code TEXT PRIMARY KEY);
  INSERT INTO guide_deletion_audit VALUES ('ORI-2026-000149');`);

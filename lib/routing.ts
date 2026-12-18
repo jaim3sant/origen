@@ -25,7 +25,7 @@ export async function saveRouting(revision:string,data:RoutingData,checks:Planne
  if(row)return next;
  const updated=await raw.prepare(`UPDATE routing_state SET revision=?,data=? WHERE id=1 AND revision=?
  ${conditions}
- AND NOT EXISTS(SELECT 1 FROM json_each(?) j JOIN delivery_requests g ON g.id=j.value WHERE g.status NOT IN ('Solicitada','Confirmada','Asignada','Cancelada','Rechazada'))
+ AND NOT EXISTS(SELECT 1 FROM json_each(?) j JOIN delivery_requests g ON g.id=j.value WHERE g.status NOT IN ('Solicitada','Confirmada','Asignada','Cancelada','Rechazada','Sin disponibilidad'))
  RETURNING revision`).bind(next,JSON.stringify(data),revision,...bindings,JSON.stringify(releaseIds)).first();
  if(!updated)throw new RoutingError('Cambió la planificación, una guía o un chofer. Actualiza y genera una nueva propuesta.',409);return next;
 }

@@ -3,11 +3,12 @@ import { readCompanyColors } from "./company-color-store";
 import { getRawDb } from "../db";
 import { canonicalAdminCompanyName } from "./guide-input";
 import { managedCredential, hashClientPassword } from "./client-auth";
+import { EmailListError, parseEmailList } from "./email";
 
 export class ClientAccountError extends Error {
   constructor(message: string, public status: number) { super(message); }
 }
-export type ClientAccount = { username: string; company: string; status: string; version: string; color?: string };
+export type ClientAccount = { username: string; company: string; status: string; version: string; color?: string; notificationEmail?: string };
 const keyOf = (value: string) => value.trim().toLocaleLowerCase("es");
 const summary = (row: { username: string; company: string; status: string; session_revision: string }): ClientAccount => ({ username: row.username, company: row.company, status: row.status, version: row.session_revision });
 
@@ -17,8 +18,25 @@ export async function listClientAccounts() {
   ).all<{ username: string; username_key: string; company: string; status: string; session_revision: string }>();
   const accounts = new Map<string, ClientAccount>();
   for (const c of results) if (c.status !== "deleted") accounts.set(c.username_key, summary(c));
-  const colors = await readCompanyColors();
-  return [...accounts.values()].map(c => ({ ...c, color: resolveCompanyColor(c.company, colors) })).sort((a,b) => a.company.localeCompare(b.company,"es") || a.username.localeCompare(b.username,"es"));
+  const colors = await readCompanyColors(), emails = await readCompanyEmails();
+  return [...accounts.values()].map(c => ({ ...c, color: resolveCompanyColor(c.company, colors), notificationEmail: emails.get(keyOf(c.company)) ?? "" })).sort((a,b) => a.company.localeCompare(b.company,"es") || a.username.localeCompare(b.username,"es"));
+}
+// Correo(s) de avisos por empresa: lo comparten todos los usuarios de esa empresa.
+async function readCompanyEmails() {
+  const { results } = await getRawDb().prepare("SELECT name, notification_email FROM companies WHERE notification_email != ''").all<{ name: string; notification_email: string }>();
+  return new Map(results.map(r => [keyOf(r.name), r.notification_email]));
+}
+function normalizedEmails(value: unknown) {
+  try { return parseEmailList(value, 5).join(", "); }
+  catch (error) { throw new ClientAccountError(error instanceof EmailListError ? error.message : "Revisa los correos de avisos.", 400); }
+}
+export async function companyNotificationEmail(company: string) {
+  const row = await getRawDb().prepare("SELECT notification_email FROM companies WHERE lower(name) = lower(?) LIMIT 1").bind(company).first<{ notification_email: string }>();
+  return row?.notification_email ?? "";
+}
+export async function saveCompanyNotificationEmail(company: string, emails: string) {
+  await getRawDb().prepare("INSERT INTO companies (name, created_at, notification_email) VALUES (?, ?, ?) ON CONFLICT(name) DO UPDATE SET notification_email = excluded.notification_email")
+    .bind(company, Date.now(), emails).run();
 }
 function validateUsername(username: string) {
   if (!/^[a-zA-Z0-9._@-]{3,80}$/.test(username))
@@ -45,9 +63,10 @@ function rethrowDuplicate(error: unknown): never {
   throw error;
 }
 
-export async function createClientAccount(body: { company?: unknown; username?: unknown; password?: unknown; color?: unknown }, registrationId?: number, reviewNote = "") {
+export async function createClientAccount(body: { company?: unknown; username?: unknown; password?: unknown; color?: unknown; notificationEmail?: unknown }, registrationId?: number, reviewNote = "") {
   if (typeof body.username !== "string") throw new ClientAccountError("Completa empresa, usuario y contraseña.", 400);
   const username = body.username.trim(); validateUsername(username); validatePassword(body.password);
+  const notificationEmail = body.notificationEmail === undefined ? undefined : normalizedEmails(body.notificationEmail);
   const company = await companyName(body.company);
   await ensureAvailable(username);
   if (body.color !== undefined && !isCompanyColor(body.color)) throw new ClientAccountError("Selecciona uno de los colores disponibles.", 400);
@@ -75,10 +94,11 @@ export async function createClientAccount(body: { company?: unknown; username?: 
     rethrowDuplicate(error);
   }
   if (registrationId !== undefined && !await db.prepare("SELECT id FROM client_accounts WHERE registration_id = ? AND username_key = ?").bind(registrationId, keyOf(username)).first()) throw new ClientAccountError("La solicitud ya fue revisada. Actualiza el listado.", 409);
-  return { username, company, status: "active", version: "1", color };
+  if (notificationEmail !== undefined) await saveCompanyNotificationEmail(company, notificationEmail);
+  return { username, company, status: "active", version: "1", color, notificationEmail: notificationEmail ?? await companyNotificationEmail(company) };
 }
 
-type AccountChange = { originalUsername?: unknown; version?: unknown; company?: unknown; username?: unknown; password?: unknown; status?: unknown; color?: unknown };
+type AccountChange = { originalUsername?: unknown; version?: unknown; company?: unknown; username?: unknown; password?: unknown; status?: unknown; color?: unknown; notificationEmail?: unknown };
 export async function updateClientAccount(body: AccountChange, remove = false) {
   if (typeof body.originalUsername !== "string" || typeof body.version !== "string") throw new ClientAccountError("Selecciona un usuario y actualiza el listado.", 400);
   const oldKey = keyOf(body.originalUsername), current = await managedCredential(body.originalUsername);
@@ -99,9 +119,12 @@ export async function updateClientAccount(body: AccountChange, remove = false) {
   const color = !remove && body.color !== undefined ? body.color as string : resolveCompanyColor(company, colors);
   const resetPassword = !remove && body.password !== undefined && body.password !== "";
   if (resetPassword) validatePassword(body.password);
+  const notificationEmail = !remove && body.notificationEmail !== undefined ? normalizedEmails(body.notificationEmail) : undefined;
+  if (notificationEmail !== undefined) await saveCompanyNotificationEmail(company, notificationEmail);
+  const emailNow = notificationEmail ?? await companyNotificationEmail(company);
   if (!remove && !resetPassword && username === current.username && company === current.company && status === current.status) {
     if (body.color !== undefined) await getRawDb().prepare("INSERT INTO company_colors (company_key, color, updated_at) VALUES (?, ?, ?) ON CONFLICT(company_key) DO UPDATE SET color = excluded.color, updated_at = excluded.updated_at").bind(companyColorKey(company), color, Date.now()).run();
-    return { ...summary(current), color };
+    return { ...summary(current), color, notificationEmail: emailNow };
   }
   const password = resetPassword ? await hashClientPassword(body.password as string) : { passwordHash: current.password_hash, passwordSalt: current.password_salt, passwordIterations: current.password_iterations };
   const algorithm = resetPassword ? "pbkdf2" : current.password_algorithm;
@@ -117,5 +140,5 @@ export async function updateClientAccount(body: AccountChange, remove = false) {
   try { await db.batch(operations); } catch (error) { rethrowDuplicate(error); }
   const applied = await managedCredential(current.username);
   if (applied?.session_revision !== revision) throw new ClientAccountError("El usuario cambió. Actualiza el listado antes de editarlo.", 409);
-  return remove ? null : { username, company, status: status as string, version: revision, color };
+  return remove ? null : { username, company, status: status as string, version: revision, color, notificationEmail: emailNow };
 }

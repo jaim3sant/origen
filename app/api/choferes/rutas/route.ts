@@ -10,7 +10,7 @@ export async function GET(r:Request){
   const byId=new Map(guides.map(g=>[g.id,g]));
   const routes=state.data.routes.filter(route=>route.driverId===driver.id).flatMap(route=>{
    const days=new Map<string,any[]>();
-   for(const stop of route.stops){const guide=byId.get(stop.id);if(!guide||['Cancelada','Rechazada','Eliminada'].includes(guide.status))continue;
+   for(const stop of route.stops){const guide=byId.get(stop.id);if(!guide||['Cancelada','Rechazada','Eliminada','Sin disponibilidad'].includes(guide.status))continue;
     const date=guide.scheduled_at.slice(0,10),stops=days.get(date)??[];
     stops.push({...stop,originalScheduledAt:stop.scheduledAt,scheduledAt:guide.scheduled_at,boxes:guide.boxes,guide});days.set(date,stops);
    }

@@ -4,7 +4,7 @@
 import { existsSync } from "node:fs";
 import { recoverPendingSheets, shouldRecoverSheets } from "../../lib/background.ts";
 
-const SECRETS = ["ADMIN_PIN", "SESSION_SECRET", "SHEETS_WEBHOOK_URL", "SHEETS_SECURITY_KEY", "V1_ROLLOUT_TOKEN", "REPAIR_TOKEN", "CLIENT_AUTH_SECRET", "DRIVER_PIN", "DRIVER_SESSION_SECRET", "SHEETS_GUIDE_TYPE"];
+const SECRETS = ["ADMIN_PIN", "SESSION_SECRET", "SHEETS_WEBHOOK_URL", "SHEETS_SECURITY_KEY", "V1_ROLLOUT_TOKEN", "REPAIR_TOKEN", "CLIENT_AUTH_SECRET", "DRIVER_PIN", "DRIVER_SESSION_SECRET", "SHEETS_GUIDE_TYPE", "SMTP2GO_API_KEY", "EMAIL_FROM", "EMAIL_REPLY_TO", "AGENDA_EMAILS"];
 
 export default {
   async fetch(request, env, ctx) {

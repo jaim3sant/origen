@@ -619,6 +619,7 @@ body img[src="/brand/origen-logo-transparent.png"] {
 .status-chip[data-status="No receptada"] { --chip:#e58fb4; }
 .status-chip[data-status="Cancelación solicitada"] { --chip:#f2a46b; }
 .status-chip[data-status="Cancelada"] { --chip:#9aa3b2; }
+.status-chip[data-status="Sin disponibilidad"] { --chip:#b07d62; }
 
 .guide-row-detail { padding:4px 18px 18px 100px; border-top:1px solid rgba(255,255,255,.08); }
 .guide-row-detail dl { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px 24px; margin:14px 0 4px; }
@@ -823,3 +824,4 @@ body img[src="/brand/origen-logo-transparent.png"] {
 .return-details.dark .return-note { color:#f2c06b; }
 .return-summary { margin:6px 0 0; font-size:13px; line-height:1.45; }
 @media(max-width:520px) { .return-reasons { grid-template-columns:1fr; } }
+.guide-actions .unavailable-guide{border-color:rgba(176,125,98,.7);color:#e7b99c}

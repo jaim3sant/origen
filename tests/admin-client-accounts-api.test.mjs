@@ -16,7 +16,7 @@ sqlite.exec(`CREATE TABLE delivery_requests (
  created_at INTEGER, updated_at INTEGER, sheet_sync_pending INTEGER DEFAULT 0, sheet_sync_attempts INTEGER DEFAULT 0,
  sheet_last_attempt_at INTEGER, sheet_sync_operations TEXT DEFAULT '[]', sheet_sync_observability TEXT DEFAULT '[]',
  sheet_sync_lock_token TEXT, sheet_sync_lock_until INTEGER);
- CREATE TABLE companies(id INTEGER PRIMARY KEY, name TEXT UNIQUE, created_at INTEGER);
+ CREATE TABLE companies(id INTEGER PRIMARY KEY, name TEXT UNIQUE, created_at INTEGER, notification_email TEXT NOT NULL DEFAULT '');
  CREATE TABLE guide_creation_receipts(creation_key TEXT PRIMARY KEY, guide_id INTEGER);
  CREATE TABLE guide_deletion_audit(guide_code TEXT PRIMARY KEY);
  INSERT INTO guide_deletion_audit VALUES ('ORI-2026-000149');`);
@@ -46,7 +46,7 @@ test('only admins can list or create accounts',async()=>{
 });
 test('creates company and protected credentials atomically without exposing passwords',async()=>{
  const r=await call('/api/admin/clientes','POST',account);assert.equal(r.status,201,JSON.stringify(await r.clone().json()));
- assert.deepEqual(await r.json(),{cliente:{company:account.company,username:account.username,status:'active',version:'1',color:'#4ba3c7'}});
+ assert.deepEqual(await r.json(),{cliente:{company:account.company,username:account.username,status:'active',version:'1',color:'#4ba3c7',notificationEmail:''}});
  const row=sqlite.prepare('SELECT * FROM client_accounts WHERE username=?').get(account.username);assert.notEqual(row.password_hash,account.password);assert.equal(row.password_hash.length,64);assert.equal(row.password_salt.length,32);
  assert.equal(sqlite.prepare('SELECT name FROM companies WHERE name=?').get(account.company).name,account.company);
  const list=await call('/api/admin/clientes');const text=await list.text();assert.ok(text.includes(account.username));assert.ok(text.includes('LegacyClient'));assert.ok(!text.includes('password'));assert.ok(!text.includes(row.password_hash));
@@ -211,4 +211,18 @@ test('company color is shared by users, persists in metadata, and changes no gui
  assert.equal((await manage(base.username,{},'DELETE')).status,200);
  assert.equal((await (await call('/api/empresas')).json()).colores['empresa colores'],'#58bcb0','deleting a login preserves the company color');
  assert.equal(backgroundTasks,0);assert.equal(JSON.stringify(sqlite.prepare('SELECT * FROM delivery_requests ORDER BY id').all()),before);
+});
+test('the notification email is per company, validated, shared by its users and listed',async()=>{
+ const base={company:'Empresa Avisos',username:'avisos.uno',password:'ClaveAvisos-123'};
+ assert.equal((await call('/api/admin/clientes','POST',{...base,notificationEmail:'no-es-correo'})).status,400);
+ assert.equal(sqlite.prepare("SELECT count(*) AS n FROM client_accounts WHERE username='avisos.uno'").get().n,0,'an invalid email creates nothing');
+ let r=await call('/api/admin/clientes','POST',{...base,notificationEmail:' Logistica@Empresa.test; compras@empresa.test '});assert.equal(r.status,201);
+ assert.equal((await r.json()).cliente.notificationEmail,'logistica@empresa.test, compras@empresa.test');
+ assert.equal((await call('/api/admin/clientes','POST',{...base,username:'avisos.dos'})).status,201);
+ let list=(await (await call('/api/admin/clientes')).json()).clientes.filter(c=>c.company==='Empresa Avisos');
+ assert.deepEqual(list.map(c=>c.notificationEmail),['logistica@empresa.test, compras@empresa.test','logistica@empresa.test, compras@empresa.test']);
+ const dos=list.find(c=>c.username==='avisos.dos');
+ r=await manage('avisos.dos',{notificationEmail:'',version:dos.version});assert.equal(r.status,200);
+ assert.equal((await r.json()).cliente.notificationEmail,'');
+ assert.equal(sqlite.prepare("SELECT notification_email FROM companies WHERE name='Empresa Avisos'").get().notification_email,'');
 });

@@ -1,7 +1,7 @@
 "use client";
 import { resolveCompanyColor } from "../../lib/company-colors";
 import { useRefreshOnReturn } from "../components/useRefreshOnReturn";
-import { operationalStatuses } from "../../lib/delivery-statuses";
+import { operationalStatuses, unavailableFromStatuses } from "../../lib/delivery-statuses";
 import { deliveryHours } from "../../lib/delivery-hours";
 import AdminRegistrations from "../components/AdminRegistrations";
 import AdminClients from "../components/AdminClients";
@@ -243,7 +243,7 @@ export default function Panel() {
     [semana],
   );
   const activas = guias.filter(
-    (g) => !["Cancelada", "Cancelación solicitada"].includes(g.status),
+    (g) => !["Cancelada", "Cancelación solicitada", "Sin disponibilidad"].includes(g.status),
   );
 
   async function ingresar(e: FormEvent) {
@@ -287,10 +287,20 @@ export default function Panel() {
       await cargarSync();
     } finally { setReintentandoSync(false); }
   }
+  // "Sin disponibilidad" avisa al cliente por correo: se confirma antes para evitar un clic por error.
+  function confirmarSinDisponibilidad(codigo: string) {
+    return window.confirm(
+      `¿Marcar la guía ${codigo} sin disponibilidad?\n\nSe enviará un correo al cliente avisando que no podemos atenderla.`,
+    );
+  }
   async function actualizar(
     id: number,
     change: { status?: string; scheduledAt?: string },
   ) {
+    if (change.status === "Sin disponibilidad") {
+      const guia = guias.find((g) => g.id === id);
+      if (!confirmarSinDisponibilidad(guia?.guideCode ?? `#${id}`)) { await cargar(); return; }
+    }
     const r = await fetch("/api/guias", {
       method: "PATCH",
       headers: { "content-type": "application/json" },
@@ -328,6 +338,7 @@ export default function Panel() {
       setEdicion(null);
       return;
     }
+    if (change.status === "Sin disponibilidad" && !confirmarSinDisponibilidad(editando.guideCode)) return;
     setGuardando(true);
     try {
       const r = await fetch("/api/guias", {
@@ -755,6 +766,14 @@ export default function Panel() {
                         >
                           Editar guía
                         </button>
+                        {(unavailableFromStatuses as readonly string[]).includes(g.status) && (
+                          <button
+                            className="unavailable-guide"
+                            onClick={() => actualizar(g.id, { status: "Sin disponibilidad" })}
+                          >
+                            Sin disponibilidad
+                          </button>
+                        )}
                         {g.trackingToken && (
                           <>
                             <a
